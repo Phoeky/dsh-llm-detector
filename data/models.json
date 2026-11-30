@@ -1,6 +1,6 @@
 {
   "schema": "dsh-llm-detector-models-v1",
-  "bank_built_at": "2026-11-23T06:25:02.164646+00:00",
+  "bank_built_at": "2026-11-29T06:23:30.572768+00:00",
   "bank_schema": "robust-number-fingerprint-bank",
   "models": [
     {
@@ -533,6 +533,20 @@
       "display_name": "glm-5.4",
       "family": "glm",
       "family_name": "GLM",
+      "response_count": 36
+    },
+    {
+      "id": "swe-2.1",
+      "display_name": "SWE-2.1",
+      "family": "swe",
+      "family_name": "SWE",
+      "response_count": 36
+    },
+    {
+      "id": "qwen4-max",
+      "display_name": "qwen4-max",
+      "family": "qwen",
+      "family_name": "Qwen",
       "response_count": 36
     }
   ]
