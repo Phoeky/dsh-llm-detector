@@ -232,7 +232,7 @@ A detailed write-up is in [docs/principle-and-implementation.md](docs/principle-
 ## Data and reference bank
 
 The reference bank currently covers **78 models and 2,884 reference replies**, shipped as a frozen
-`data/detector.bin` (about 5.3 MB) plus `data/models.json`.
+`data/detector.bin` (about 5.4 MB) plus `data/models.json`.
 
 | File | Contents |
 | --- | --- |
