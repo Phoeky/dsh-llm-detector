@@ -3,6 +3,14 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.2] - 2026-12-04
+
+### 变更与修复
+
+- **同步上游评分口径修复（`lib/fingerprint.js`、`lib/detector.js`）**：新增 `requestedNumbers`，序列检查与排名评分统一只取每条回答的前 `expected_count` 个有效整数（诊断仍保留模型实际写出的总数），与上游新参考库的截断入库口径对齐，消除超长回答导致的位置/顺序特征错位。
+- **参考库同步至上游 `2026-12-03` 构建**：新增 **Step 5**（`step-5`）、**Amazon Ergo 1.0**（`ergo-1.0`）、**MiniMax M4**（`minimax-m4`），并为 **Claude Opus 5 / Sonnet 5** 与 **Gemini 4** 四款模型大幅扩充多路由参考样本；模型数 78 → **81**，参考样本 2,884 → **3,493**，检测器与校准参数（τ ≈ 5.049）一并更新。
+- 扩展离线冒烟测试 `scripts/smoke.mjs`，覆盖超长回答截断评分一致性校验。
+
 ## [1.2.1] - 2026-11-30
 
 ### 变更
