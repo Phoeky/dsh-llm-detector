@@ -5,6 +5,8 @@
  * 2. 特征管道：从参考库某模型的 355 维计数生成“像语言模型”的序列，评分后
  *    检查排名里是否出现该模型。
  * 3. 序列检查：均匀随机数应被判为“不像语言模型回答”。
+ * 4. 超长截断口径：回答多写超出 expected_count 的尾部数字时，诊断记录总长度，
+ *    而序列检查与评分结果应与只给前 expected_count 个数字完全一致。
  *
  * 用法：node scripts/smoke.mjs
  */
@@ -70,9 +72,25 @@ const uniform = (seed) => {
 const randomAnalysis = analyze([1, 2, 3].map(seed => ({ text: uniform(seed), expected_count: 300 })), detector, models)
 console.log('uniform decision:', randomAnalysis.decision, 'model_like:', randomAnalysis.sequence?.model_like)
 
+// 验证评分与序列检查只看前 expected_count 个数字，但诊断保留原始总数
+const paddedOutputs = replies.map((text, i) => ({
+  text: `${text}, ${Array.from({ length: 80 }, (_, k) => 1 + ((k + i) % 10)).join(', ')}`,
+  expected_count: 300,
+}))
+const paddedAnalysis = analyze(paddedOutputs, detector, models)
+const cutMatch = paddedAnalysis.prediction === analysis.prediction
+  && paddedAnalysis.probability === analysis.probability
+  && paddedAnalysis.ranking_score === analysis.ranking_score
+  && paddedAnalysis.diagnostics.every(d => d.parsed_numbers === 380)
+console.log('requestedNumbers cut match:', cutMatch ? 'ok' : 'MISMATCH')
+
 if (!same) process.exitCode = 1
 if (analysis.results.length === 0) process.exitCode = 1
 if (randomAnalysis.decision !== 'not_model') {
   console.error('uniform numbers should be rejected by the sequence check')
+  process.exitCode = 1
+}
+if (!cutMatch) {
+  console.error('padded reply should score identically to its first expected_count numbers')
   process.exitCode = 1
 }
