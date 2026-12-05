@@ -107,6 +107,7 @@ assert.deepEqual(injectedServices, [['connection']], '应注入 connection 而�
 
 const expectedMethods = {
   '/api/llm-detector/bootstrap': ['GET'],
+  '/api/llm-detector/reference': ['GET'],
   '/api/llm-detector/models': ['GET'],
   '/api/llm-detector/model': ['GET'],
   '/api/llm-detector/start': ['POST'],
@@ -121,7 +122,7 @@ const expectedMethods = {
   '/api/llm-detector/history/delete': ['POST'],
   '/api/llm-detector/history/clear': ['POST'],
 }
-assert.equal(routes.size, Object.keys(expectedMethods).length, '应注册全部 14 条路由')
+assert.equal(routes.size, Object.keys(expectedMethods).length, '应注册全部 15 条路由')
 for (const [path, methods] of Object.entries(expectedMethods)) {
   const route = routes.get(path)
   assert.ok(route, `缺少路由: ${path}`)
@@ -157,6 +158,14 @@ assert.equal((await modelRes.json()).reasoning?.defaultEffort, 'low')
 
 const proxyRes = await callRoute('/api/llm-detector/proxy')
 assert.equal(proxyRes.status, 200)
+
+const refRes = await callRoute('/api/llm-detector/reference')
+assert.equal(refRes.status, 200)
+assert.equal(refRes.headers.get('cache-control'), 'no-store')
+const refBody = await refRes.json()
+assert.equal(refBody.referenceError, '')
+assert.equal(refBody.reference?.models, boot.reference?.models)
+assert.equal(refBody.reference?.built_at, boot.reference?.built_at)
 
 // 3. 写操作缺少或错误令牌均应返回 403
 for (const writePath of ['/api/llm-detector/start', '/api/llm-detector/cancel', '/api/llm-detector/retry', '/api/llm-detector/proxy/apply', '/api/llm-detector/proxy/test', '/api/llm-detector/history/delete', '/api/llm-detector/history/clear']) {
