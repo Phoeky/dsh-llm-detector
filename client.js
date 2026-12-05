@@ -490,10 +490,37 @@ window.__ModuleLoader__.load({
         const pendingSelect = React.useRef(null)
         const historySectionRef = React.useRef(null)
         const resultSectionRef = React.useRef(null)
+        const lastRefCheck = React.useRef(0)
         React.useEffect(() => () => {
           clearTimeout(copyTimer.current)
           clearTimeout(clearTimer.current)
         }, [])
+
+        const refreshReference = React.useCallback(async (force = false) => {
+          const now = Date.now()
+          if (!force && now - lastRefCheck.current < 1500) return
+          lastRefCheck.current = now
+          try {
+            const res = await api('/reference')
+            setReference(res.reference ?? null)
+            setReferenceError(res.referenceError || '')
+          } catch {
+            // 静默跳过偶发网络波动，避免打断当前操作
+          }
+        }, [])
+
+        React.useEffect(() => {
+          const onFocus = () => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+            refreshReference()
+          }
+          window.addEventListener('focus', onFocus)
+          document.addEventListener('visibilitychange', onFocus)
+          return () => {
+            window.removeEventListener('focus', onFocus)
+            document.removeEventListener('visibilitychange', onFocus)
+          }
+        }, [refreshReference])
 
         const refreshHistory = React.useCallback(async () => {
           setHistoryLoading(true)
@@ -528,6 +555,7 @@ window.__ModuleLoader__.load({
               const boot = await api('/bootstrap')
               if (!alive) return
               token = boot.token
+              lastRefCheck.current = Date.now()
               setProviders(boot.providers)
               setReference(boot.reference)
               setReferenceError(boot.referenceError || '')
@@ -646,6 +674,10 @@ window.__ModuleLoader__.load({
               const snap = await api(`/job?id=${encodeURIComponent(job.id)}`)
               if (!alive) return
               setJob(snap)
+              if (snap.reference) {
+                setReference(snap.reference)
+                setReferenceError('')
+              }
               if (snap.status === 'running' || snap.status === 'cancelling' || snap.retry) timer = setTimeout(tick, 1000)
             } catch (cause) {
               if (!alive) return
@@ -682,8 +714,14 @@ window.__ModuleLoader__.load({
               write: true,
               body: JSON.stringify({ provider, model, rounds, parallel, includeReplies, reasoning_effort: effort }),
             })
-            if (result.snapshot) setJob(result.snapshot)
-            else if (result.id) setJob(await api(`/job?id=${encodeURIComponent(result.id)}`))
+            const nextSnap = result.snapshot ?? (result.id ? await api(`/job?id=${encodeURIComponent(result.id)}`) : null)
+            if (nextSnap) {
+              setJob(nextSnap)
+              if (nextSnap.reference) {
+                setReference(nextSnap.reference)
+                setReferenceError('')
+              }
+            }
           } catch (cause) { setError(cause.message) }
           finally { setPendingAction(false) }
         }
