@@ -7,7 +7,7 @@
 [![DSH plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-444444?style=flat-square)](#安装)
 [![npm](https://img.shields.io/npm/v/dsh-llm-detector?style=flat-square&color=555555&label=npm)](https://www.npmjs.com/package/dsh-llm-detector)
 [![license](https://img.shields.io/badge/license-MIT-444444?style=flat-square)](LICENSE)
-[![reference bank](https://img.shields.io/badge/reference%20bank-81%20models-555555?style=flat-square)](#数据与参考库)
+[![reference bank](https://img.shields.io/badge/reference%20bank-82%20models-555555?style=flat-square)](#数据与参考库)
 
 语言模型写出的“随机数”并不均匀：每个模型偏好的数值、区间、末位数字和跳变方式都相对稳定。
 本插件让模型凭第一反应写约 300 个 1–355 的整数，把结果与冻结的参考库比对，给出候选排名与
@@ -210,7 +210,7 @@ limit: 10                          # 可选，1–50，默认 10
 
 ## 数据与参考库
 
-参考库当前为 **81 个模型、3493 条参考样本**，以冻结的 `data/detector.bin`（约 6.4 MB）与
+参考库当前为 **82 个模型、3529 条参考样本**，以冻结的 `data/detector.bin`（约 6.4 MB）与
 `data/models.json` 随插件分发。
 
 | 文件 | 内容 |

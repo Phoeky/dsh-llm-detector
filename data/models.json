@@ -1,6 +1,6 @@
 {
   "schema": "dsh-llm-detector-models-v1",
-  "bank_built_at": "2026-12-03T19:16:16.149Z",
+  "bank_built_at": "2026-12-05T11:16:10.742Z",
   "bank_schema": "robust-number-fingerprint-bank",
   "models": [
     {
@@ -568,6 +568,13 @@
       "display_name": "minimax-m4",
       "family": "minimax",
       "family_name": "MiniMax",
+      "response_count": 36
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "display_name": "qwen4-35b-a3b",
+      "family": "qwen",
+      "family_name": "Qwen",
       "response_count": 36
     }
   ]
