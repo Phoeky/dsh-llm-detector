@@ -1,6 +1,6 @@
 {
   "schema": "dsh-llm-detector-models-v1",
-  "bank_built_at": "2026-12-05T11:16:10.742Z",
+  "bank_built_at": "2026-12-08T16:48:54.050Z",
   "bank_schema": "robust-number-fingerprint-bank",
   "models": [
     {
@@ -575,6 +575,13 @@
       "display_name": "qwen4-35b-a3b",
       "family": "qwen",
       "family_name": "Qwen",
+      "response_count": 36
+    },
+    {
+      "id": "muse-ember-1.1",
+      "display_name": "muse-ember-1.1",
+      "family": "muse",
+      "family_name": "Muse",
       "response_count": 36
     }
   ]
