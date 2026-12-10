@@ -3,6 +3,12 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.4] - 2026-12-10
+
+### 变更
+
+- 同步 [Dubias 2026-12-08 参考库](https://github.com/Ikaleio/dubias/pull/61)，新增 **Muse Ember 1.1**（`muse-ember-1.1`）的 36 条参考样本。参考库现含 **83 个模型、3,565 条样本**，冻结检测器与校准参数（τ ≈ 5.070）同步更新。
+
 ## [1.2.3] - 2026-12-07
 
 ### 变更与修复
