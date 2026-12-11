@@ -105,10 +105,28 @@ assert.equal(registeredTools.length, 1, '应注册 llm_fingerprint 工具')
 assert.equal(registeredTools[0].name, 'llm_fingerprint')
 assert.deepEqual(injectedServices, [['connection']], '应注入 connection 而非 webServer')
 
+// DSH 工具输出只接受 JSON Schema 的受限子集：`type` 必须是单一类型字符串，
+// 类型数组会让插件在 Host 加载阶段直接失败（界面能显示但接口 404）。
+const assertToolSchemaSubset = (schema) => {
+  const queue = [{ node: schema, path: 'schema' }]
+  for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
+    const { node, path } = item
+    assert.ok(node && typeof node === 'object' && !Array.isArray(node), `${path} 必须是 schema 对象`)
+    if (Object.hasOwn(node, 'type')) {
+      assert.equal(typeof node.type, 'string', `${path}.type 必须是单一类型字符串（不支持类型数组）`)
+    }
+    for (const [key, value] of Object.entries(node.properties ?? {})) queue.push({ node: value, path: `${path}.properties.${key}` })
+    if (node.items) queue.push({ node: node.items, path: `${path}.items` })
+    for (const [index, branch] of (node.oneOf ?? []).entries()) queue.push({ node: branch, path: `${path}.oneOf[${index}]` })
+  }
+}
+assertToolSchemaSubset(registeredTools[0].output.schema)
+
 const expectedMethods = {
   '/api/llm-detector/bootstrap': ['GET'],
   '/api/llm-detector/reference': ['GET'],
   '/api/llm-detector/models': ['GET'],
+  '/api/llm-detector/bank': ['GET'],
   '/api/llm-detector/model': ['GET'],
   '/api/llm-detector/start': ['POST'],
   '/api/llm-detector/job': ['GET'],
@@ -122,7 +140,7 @@ const expectedMethods = {
   '/api/llm-detector/history/delete': ['POST'],
   '/api/llm-detector/history/clear': ['POST'],
 }
-assert.equal(routes.size, Object.keys(expectedMethods).length, '应注册全部 15 条路由')
+assert.equal(routes.size, Object.keys(expectedMethods).length, '应注册全部预期路由')
 for (const [path, methods] of Object.entries(expectedMethods)) {
   const route = routes.get(path)
   assert.ok(route, `缺少路由: ${path}`)
@@ -166,6 +184,15 @@ const refBody = await refRes.json()
 assert.equal(refBody.referenceError, '')
 assert.equal(refBody.reference?.models, boot.reference?.models)
 assert.equal(refBody.reference?.built_at, boot.reference?.built_at)
+const bankRes = await callRoute('/api/llm-detector/bank')
+assert.equal(bankRes.status, 200)
+const bank = await bankRes.json()
+assert.equal(bank.built_at, refBody.reference.built_at)
+assert.equal(bank.models.length, refBody.reference.models)
+assert.ok(bank.models.length > 0)
+for (const model of bank.models) {
+  assert.deepEqual(Object.keys(model).sort(), ['display_name', 'family', 'family_name', 'id', 'response_count'])
+}
 
 // 3. 写操作缺少或错误令牌均应返回 403
 for (const writePath of ['/api/llm-detector/start', '/api/llm-detector/cancel', '/api/llm-detector/retry', '/api/llm-detector/proxy/apply', '/api/llm-detector/proxy/test', '/api/llm-detector/history/delete', '/api/llm-detector/history/clear']) {

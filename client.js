@@ -14,6 +14,28 @@ window.__ModuleLoader__.load({
         subtitle: '让模型写一串“随机”整数，比较数值与序列分布，判断这个渠道背后最像参考库中的哪个模型。',
         provider: '渠道',
         model: '模型',
+        detectTab: '检测',
+        bankTab: '模型指纹库',
+        bankLoading: '正在加载模型指纹库…',
+        bankEmpty: '指纹库没有模型。',
+        bankNoMatch: '没有匹配的模型。',
+        bankSearch: '按模型名称、ID 或系列搜索',
+        bankCount: '显示 {n} / {total} 个模型',
+        bankBuiltAt: '构建时间：{date}',
+        bankResponses: '{n} 条参考回答',
+        bankError: '模型指纹库加载失败：{error}',
+        bankRetry: '重试',
+        bankFamily: '系列：{family}',
+        bankModelResponses: '{n} 条回答',
+        bankRefreshing: '正在刷新…',
+        referenceSummary: '参考库：{n} 个模型 · {date}',
+        sampleOutputRate: '输出速率：{rate}',
+        roundOutputRate: '本轮平均：{rate}',
+        runOutputRate: '本次检测平均：{rate}',
+        testedTarget: '被测对象：{provider} / {model}',
+        throughputMissing: '不可用',
+        ratePending: '—',
+        throughputHint: '渠道报告的输出 token 数 ÷ 请求总耗时（含等待和流式传输），不是纯生成速度。汇总只计入有速率数据的样本。',
         rounds: '轮数',
         parallel: '并发',
         showReplies: '显示提示词与原始回答',
@@ -127,6 +149,28 @@ window.__ModuleLoader__.load({
         subtitle: 'Ask the model for “random” integers and compare the distribution with a closed reference bank.',
         provider: 'Provider',
         model: 'Model',
+        detectTab: 'Detection',
+        bankTab: 'Model fingerprint bank',
+        bankLoading: 'Loading the model fingerprint bank…',
+        bankEmpty: 'The fingerprint bank contains no models.',
+        bankNoMatch: 'No matching models.',
+        bankSearch: 'Search by model name, ID, or family',
+        bankCount: 'Showing {n} of {total} models',
+        bankBuiltAt: 'Built: {date}',
+        bankResponses: '{n} reference replies',
+        bankError: 'Could not load fingerprint bank: {error}',
+        bankRetry: 'Retry',
+        bankFamily: 'Family: {family}',
+        bankModelResponses: '{n} replies',
+        bankRefreshing: 'Refreshing…',
+        referenceSummary: 'Reference bank: {n} models · {date}',
+        sampleOutputRate: 'Output rate: {rate}',
+        roundOutputRate: 'Round average: {rate}',
+        runOutputRate: 'Run average: {rate}',
+        testedTarget: 'Tested: {provider} / {model}',
+        throughputMissing: 'Unavailable',
+        ratePending: '—',
+        throughputHint: 'Provider-reported output tokens ÷ full request time (including waiting and streaming), not decode speed. Aggregates only include samples with measured rates.',
         rounds: 'Rounds',
         parallel: 'Parallel',
         showReplies: 'Show prompts and raw replies',
@@ -323,6 +367,13 @@ window.__ModuleLoader__.load({
 .dfp-history-search:focus{border-color:var(--dsw-alias-brand-primary)}
 .dfp-history-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;padding-right:2px}
 .dfp-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;text-align:left;width:100%;box-sizing:border-box;color:inherit;transition:border-color .15s ease}
+.dfp-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.dfp-tabs button[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);font-weight:600}
+.dfp-bank-group{margin-top:18px}
+.dfp-bank-group .dfp-section-title{text-transform:none;letter-spacing:0}
+.dfp-bank-list{padding:0;margin:0;list-style:none}
+.dfp-bank-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--dsw-alias-border-l1);font-size:13px;overflow-wrap:anywhere}
+.dfp-tested-target{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .dfp-history-item:hover{border-color:var(--dsw-alias-brand-primary)}
 .dfp-history-item.active{border-color:var(--dsw-alias-brand-primary);box-shadow:inset 3px 0 0 var(--dsw-alias-brand-primary)}
 .dfp-history-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
@@ -358,6 +409,11 @@ window.__ModuleLoader__.load({
       return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
     }
 
+    const formatDate = (value) => {
+      const parsed = typeof value === 'number' ? value : Date.parse(String(value ?? ''))
+      return formatTime(parsed) || String(value ?? '—')
+    }
+
     function createApp(React, host, locale, layout) {
       const h = React.createElement
       const t = (key, params) => translate(locale, key, params)
@@ -388,6 +444,8 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M2.5 13.6h11', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round' }))
       }
 
+      const rateText = rate => Number.isFinite(rate) ? `${rate.toFixed(2)} tok/s` : t('throughputMissing')
+
       function SampleCard({ sample, onRetry, retryDisabled }) {
         const stateKey = {
           queued: 'stateQueued',
@@ -399,6 +457,7 @@ window.__ModuleLoader__.load({
           cancelled: 'stateCancelled',
         }[sample.state] ?? 'stateQueued'
         const busy = sample.state === 'requesting' || sample.state === 'streaming'
+        const pendingRate = sample.state === 'queued' || busy
         const tone = sample.state === 'failed' ? 'dfp-bad' : sample.state === 'complete' ? 'dfp-ok' : ''
         const retryable = sample.state === 'failed' || sample.state === 'cancelled'
         return h('div', { className: 'dfp-sample' },
@@ -406,6 +465,7 @@ window.__ModuleLoader__.load({
             h('span', null, `${sample.index}. ${t(stateKey)}`),
             busy ? h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }) : null),
           h('div', { className: 'dfp-sample-count' }, `${sample.count} / ${sample.expected_count}`),
+          h('div', { className: 'dfp-sample-count', title: t('throughputHint') }, t('sampleOutputRate', { rate: pendingRate ? t('ratePending') : rateText(sample.tokens_per_second) })),
           sample.error ? h('div', { className: 'dfp-sample-error' }, sample.error) : null,
           sample.note ? h('div', { className: 'dfp-sample-count' }, sample.note) : null,
           retryable && onRetry ? h('button', {
@@ -431,7 +491,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dfp-round-head' },
             h('div', null,
               h('div', { className: 'dfp-round-title' }, `${t('round', { n: round.index })} · ${round.prediction_name || round.evidence_label}`),
-              h('div', { className: 'dfp-meta' }, t('used', { n: round.used_outputs, total }))),
+              h('div', { className: 'dfp-meta' }, t('used', { n: round.used_outputs, total })),
+              h('div', { className: 'dfp-meta', title: t('throughputHint') }, t('roundOutputRate', { rate: rateText(round.tokens_per_second) }))),
             h('div', { style: { textAlign: 'right' } },
               h('div', { className: 'dfp-prob' }, probability || t('noConfidence')),
               h('div', { className: 'dfp-meta' }, probability ? t('relativeConfidence') : t('scoreOnly')))),
@@ -456,6 +517,47 @@ window.__ModuleLoader__.load({
                 : t('noSequence')),
             h('div', { style: { marginTop: '6px' } }, `${t('usage')}: in ${round.usage.inputTokens} / out ${round.usage.outputTokens}`),
             round.evidence_reason ? h('div', { style: { marginTop: '6px' } }, round.evidence_reason) : null))
+      }
+
+      function BankView({ bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank }) {
+        const models = bank?.models ?? []
+        const query = bankQuery.trim().toLowerCase()
+        const matches = models.filter(item => [item.id, item.display_name, item.family, item.family_name]
+          .join(' ').toLowerCase().includes(query))
+        const families = new Map()
+        for (const item of matches) {
+          const family = item.family_name || item.family || '—'
+          if (!families.has(family)) families.set(family, [])
+          families.get(family).push(item)
+        }
+        return h('section', { className: 'dfp-card', 'aria-label': t('bankTab') },
+          h('div', { className: 'dfp-history-head' },
+            bank ? h('input', {
+              type: 'search', className: 'dfp-history-search', value: bankQuery,
+              placeholder: t('bankSearch'), 'aria-label': t('bankSearch'),
+              onChange: event => setBankQuery(event.target.value),
+            }) : null,
+            bank || bankError ? h('button', {
+              type: 'button', className: 'dfp-btn dfp-btn-sm', onClick: loadBank, disabled: bankLoading,
+            }, t(bankError ? 'bankRetry' : 'refresh')) : null),
+          bankLoading && !bank ? h('div', { className: 'dfp-empty', role: 'status' }, t('bankLoading')) : null,
+          bankLoading && bank ? h('p', { className: 'dfp-note', role: 'status' }, t('bankRefreshing')) : null,
+          bankError ? h('div', { className: 'dfp-error', role: 'alert' }, t('bankError', { error: bankError })) : null,
+          bank ? h(React.Fragment, null,
+            h('p', { className: 'dfp-note' }, [
+              t('bankCount', { n: matches.length, total: models.length }),
+              t('bankResponses', { n: matches.reduce((sum, item) => sum + (item.response_count ?? 0), 0) }),
+              t('bankBuiltAt', { date: formatDate(bank.built_at) }),
+            ].join(' · ')),
+            !matches.length ? h('div', { className: 'dfp-empty' }, t(models.length ? 'bankNoMatch' : 'bankEmpty')) : null,
+            Array.from(families, ([family, entries]) => h('section', { key: family, className: 'dfp-bank-group' },
+              h('h2', { className: 'dfp-section-title' }, t('bankFamily', { family })),
+              h('ul', { className: 'dfp-bank-list' }, entries.map(item => h('li', { key: item.id, className: 'dfp-bank-row' },
+                h('div', null,
+                  h('strong', null, item.display_name || item.id),
+                  item.display_name && item.display_name !== item.id ? h('div', { className: 'dfp-meta' }, item.id) : null),
+                Number.isFinite(item.response_count) ? h('span', { className: 'dfp-meta' }, t('bankModelResponses', { n: item.response_count })) : null)))))
+          ) : null)
       }
 
       function Panel() {
@@ -483,6 +585,16 @@ window.__ModuleLoader__.load({
         const [error, setError] = React.useState('')
         const [reference, setReference] = React.useState(null)
         const [referenceError, setReferenceError] = React.useState('')
+        const [activeTab, setActiveTab] = React.useState('detect')
+        const [bank, setBank] = React.useState(null)
+        const [bankLoading, setBankLoading] = React.useState(false)
+        const [bankError, setBankError] = React.useState('')
+        const [bankQuery, setBankQuery] = React.useState('')
+        const loadBank = async () => {
+          setBankLoading(true); setBankError('')
+          try { setBank(await api('/bank')) } catch (cause) { setBankError(cause.message) }
+          finally { setBankLoading(false) }
+        }
         const [localeTick, setLocaleTick] = React.useState(0)
         const [copied, setCopied] = React.useState(false)
         const copyTimer = React.useRef(null)
@@ -661,6 +773,7 @@ window.__ModuleLoader__.load({
           return () => { alive = false }
         }, [provider, model])
 
+        React.useEffect(() => { if (activeTab === 'bank' && !bank && !bankLoading) loadBank() }, [activeTab])
         const running = job?.status === 'running' || job?.status === 'cancelling'
         const retrying = Boolean(job?.retry)
         const busy = running || retrying
@@ -875,10 +988,10 @@ window.__ModuleLoader__.load({
                 h('h1', { className: 'dfp-title' }, t('title')),
                 h('p', { className: 'dfp-sub' }, t('subtitle'))),
               h('div', { className: 'dfp-head-actions' },
-                h('button', {
+                activeTab === 'detect' ? h('button', {
                   className: 'dfp-btn',
                   onClick: () => historySectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }),
-                }, t('historyCount', { n: historyTotal })),
+                }, t('historyCount', { n: historyTotal })) : null,
                 h('a', {
                   className: 'dfp-btn dfp-star',
                   href: 'https://github.com/Phoeky/dsh-llm-detector',
@@ -887,6 +1000,14 @@ window.__ModuleLoader__.load({
                   title: t('starRepo'),
                 }, t('starRepo')),
                 h('button', { className: 'dfp-btn', onClick: () => layout?.selectPanel?.(null) }, t('back')))),
+            h('nav', { className: 'dfp-tabs', 'aria-label': t('title') },
+              ['detect', 'bank'].map(tab => h('button', {
+                key: tab, type: 'button', className: 'dfp-btn',
+                'aria-pressed': activeTab === tab, onClick: () => setActiveTab(tab),
+              }, t(`${tab}Tab`)))),
+            activeTab === 'bank'
+              ? h(BankView, { bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank })
+              : h(React.Fragment, null,
             h('div', { className: 'dfp-card' },
               loading ? h('div', { className: 'dfp-empty' }, t('loading')) : h(React.Fragment, null,
                 h('div', { className: 'dfp-form' },
@@ -946,7 +1067,7 @@ window.__ModuleLoader__.load({
                 !loading && !providers.length ? h('p', { className: 'dfp-note dfp-warn' }, t('noProvider')) : null,
                 !loading && provider && !modelsLoading && !models.length ? h('p', { className: 'dfp-note' }, t('noModels')) : null,
                 h('p', { className: 'dfp-note', style: { marginTop: '12px' } }, t('cost')),
-                reference ? h('p', { className: 'dfp-note' }, `${t('reference')}: ${reference.models} models · ${reference.built_at}`)
+                reference ? h('p', { className: 'dfp-note' }, t('referenceSummary', { n: reference.models, date: formatDate(reference.built_at) }))
                   : h('p', { className: 'dfp-note dfp-warn' }, `${t('referenceUnavailable')}${referenceError ? ` · ${referenceError}` : ''}`))),
             h('details', { className: 'dfp-card dfp-how' },
               h('summary', null, t('usageTitle')),
@@ -987,19 +1108,23 @@ window.__ModuleLoader__.load({
                 ? h('div', { className: 'dfp-card dfp-warn', role: 'status' },
                     `${displayJob.status === 'cancelled' ? t('cancelled') : t('statusError')} · ${t('incomplete')}${displayJob.error ? ` · ${displayJob.error}` : ''}`)
                 : null,
-              displayRunning ? h('div', { className: 'dfp-card', role: 'status', 'aria-live': 'polite', 'aria-busy': 'true' },
-                h('div', { className: 'dfp-result-top' },
-                  h('span', { className: 'dfp-prediction' }, `${displayJob.provider}/${displayJob.model}`)),
-                h('div', { className: 'dfp-meta' }, `${displayJob.status === 'cancelling' ? t('cancelling') : t('running')} ${t('validRounds')} ${displayJob.summary.valid_rounds}`))
-              : displayJob?.summary?.valid_rounds ? h('div', { className: 'dfp-card' },
-                h('div', { className: 'dfp-result-top' },
-                  h('span', { className: 'dfp-prediction' }, displayJob.summary.top_candidate_name),
-                  displayJob.summary.mean_probability ? h('span', { className: 'dfp-prob' }, pct(displayJob.summary.mean_probability)) : null),
-                h('div', { className: 'dfp-meta' },
-                  `${displayJob.provider}/${displayJob.model} · ${t('topCandidate')} ${displayJob.summary.top_candidate_rounds}/${displayJob.summary.rounds} · ${t('validRounds')} ${displayJob.summary.valid_rounds}`),
-                h('div', { className: 'dfp-meta' }, displayJob.summary.mean_probability ? t('relativeConfidence') : t('scoreOnly')),
-                displayJob.summary.tied ? h('div', { className: 'dfp-meta dfp-warn' }, t('tied')) : null,
-                displayJob.summary.uncalibrated_rounds ? h('div', { className: 'dfp-meta' }, `${t('noConfidence')}: ${displayJob.summary.uncalibrated_rounds}`) : null) : null,
+               displayJob ? h('div', {
+                 className: 'dfp-card',
+                 ...(displayRunning ? { role: 'status', 'aria-live': 'polite', 'aria-busy': 'true' } : {}),
+               },
+                 h('div', { className: 'dfp-tested-target' }, t('testedTarget', { provider: displayJob.provider || '—', model: displayJob.model || '—' })),
+                 displayRunning
+                   ? h('div', { className: 'dfp-meta' }, `${displayJob.status === 'cancelling' ? t('cancelling') : t('running')} · ${t('validRounds')} ${displayJob.summary?.valid_rounds ?? 0}`)
+                   : h('div', { className: 'dfp-meta' }, t('runOutputRate', { rate: displayJob.retry ? t('ratePending') : rateText(displayJob.summary?.tokens_per_second) })),
+                 !displayRunning && displayJob.summary?.valid_rounds ? h(React.Fragment, null,
+                   h('div', { className: 'dfp-result-top' },
+                     h('span', { className: 'dfp-prediction' }, displayJob.summary.top_candidate_name),
+                     displayJob.summary.mean_probability ? h('span', { className: 'dfp-prob' }, pct(displayJob.summary.mean_probability)) : null),
+                   h('div', { className: 'dfp-meta' }, `${t('topCandidate')} ${displayJob.summary.top_candidate_rounds}/${displayJob.summary.rounds} · ${t('validRounds')} ${displayJob.summary.valid_rounds}`),
+                   h('div', { className: 'dfp-meta' }, displayJob.summary.mean_probability ? t('relativeConfidence') : t('scoreOnly')),
+                   displayJob.summary.tied ? h('div', { className: 'dfp-meta dfp-warn' }, t('tied')) : null,
+                   displayJob.summary.uncalibrated_rounds ? h('div', { className: 'dfp-meta' }, `${t('noConfidence')}: ${displayJob.summary.uncalibrated_rounds}`) : null) : null,
+                 !displayRunning ? h('p', { className: 'dfp-note' }, t('throughputHint')) : null) : null,
               unfinished ? h('section', { className: 'dfp-round', 'aria-busy': displayRunning ? 'true' : 'false' },
                 h('div', { className: 'dfp-round-head' },
                   h('div', { className: 'dfp-round-title' },
@@ -1082,6 +1207,7 @@ window.__ModuleLoader__.load({
                           h('div', { className: 'dfp-history-meta' },
                             ts ? h('span', null, ts) : null,
                             h('span', null, t('historyRounds', { valid: item.valid_rounds, total: item.rounds })),
+                            Number.isFinite(item.tokens_per_second) ? h('span', { title: t('throughputHint') }, rateText(item.tokens_per_second)) : null,
                             item.reasoning_effort ? h('span', null, `${t('effort')}: ${item.reasoning_effort}`) : null)),
                         h('div', { className: 'dfp-history-right' },
                           h('div', { className: 'dfp-history-result' },
@@ -1104,7 +1230,7 @@ window.__ModuleLoader__.load({
                     }))),
             h('p', { className: 'dfp-note' }, t('closedSet')),
             // 前两条 notes（闭集、成本）已在页面上方说明，这里只保留本次检测特有的提示。
-            (displayJob?.notes ?? []).slice(2).map((note, index) => h('p', { className: 'dfp-note', key: index }, note))))
+            (displayJob?.notes ?? []).slice(2).map((note, index) => h('p', { className: 'dfp-note', key: index }, note)))))
       }
 
       return { Icon, Panel }
