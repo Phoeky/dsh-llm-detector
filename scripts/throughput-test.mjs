@@ -47,7 +47,9 @@ const capped = await sampleOnce({
 assert.equal(capped.state, 'complete')
 assert.equal(capped.completion, 'capped')
 assert.equal(capped.outputTokens, 240, 'usage arriving after the cap must still be kept')
-assert.ok(capped.requestElapsedMs < 80, `elapsed should stop at the cap, got ${capped.requestElapsedMs}`)
+// usage arriving in the grace window counts tokens generated after the cap, so the
+// denominator must run until usage arrives (~90ms), not stop at the cap (~30ms).
+assert.ok(capped.requestElapsedMs >= 80, `elapsed should run until usage arrives, got ${capped.requestElapsedMs}`)
 assert.equal(capped.tokensPerSecond, 240 / (capped.requestElapsedMs / 1000))
 
 // A provider that never reports usage must not stall the round past the grace window.
@@ -64,6 +66,15 @@ const cappedNoUsage = await sampleOnce({
 assert.ok(Date.now() - noUsageStartedAt < 3000, 'the grace window must end the request')
 assert.equal(cappedNoUsage.outputTokens, null)
 assert.equal(cappedNoUsage.tokensPerSecond, null)
+
+// usageGraceMs: 0 aborts at the cap, so no extra output is generated or billed.
+const noGraceStartedAt = Date.now()
+const noGrace = await sampleOnce({
+  llm: lateUsage, provider: 'mock', model: 'mock-model', prompt: 'offline test', expectedCount: 300, usageGraceMs: 0,
+})
+assert.equal(noGrace.state, 'complete')
+assert.equal(noGrace.outputTokens, null)
+assert.ok(Date.now() - noGraceStartedAt < 80, 'no grace window should abort at the cap')
 
 // A zero-token usage report is not a real rate.
 const zeroUsage = await sampleOnce({
@@ -139,3 +150,16 @@ assert.equal(legacyRound.tokens_per_second, null)
 assert.equal(legacyRound.throughput_samples, 0)
 runner.dispose()
 console.log('THROUGHPUT TEST PASS')
+
+// Failed samples carrying usage must not skew aggregates.
+const failed = roundSummary({
+  index: 1,
+  analysis: { prediction: '', used_outputs: 1, results: [], diagnostics: [], sequence: null },
+  samples: [
+    { state: 'complete', outputTokens: 100, requestElapsedMs: 1000, challenge: {} },
+    { state: 'failed', outputTokens: 900, requestElapsedMs: 1000, challenge: {} },
+  ],
+})
+assert.equal(failed.tokens_per_second, 100)
+assert.equal(failed.throughput_samples, 1)
+console.log('THROUGHPUT FIX TEST PASS')

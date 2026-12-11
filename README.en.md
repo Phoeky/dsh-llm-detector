@@ -260,7 +260,7 @@ The reference bank currently covers **83 models and 3,565 reference replies**, s
 - Provider rate limits (for example per-account concurrency caps) can fail individual samples; retry
   them from the sample card.
 - The output rate depends on usage reported by the provider: when no usage is returned (or it reports
-  zero) the rate shows “Unavailable”, and aggregates only include samples with a measured rate.
+  zero) the rate shows “Unavailable”, and aggregates only include successful samples with a measured rate (failed or cancelled samples are excluded); for capped samples the elapsed time runs until the usage report arrives.
 - This version does not include tokenizer probing (inferring the upstream tokenizer from reported
   token counts) or image mode.
 - Detection history is persisted at `<DSH_HOME>/llm-detector/history.json` (keeping the latest 100

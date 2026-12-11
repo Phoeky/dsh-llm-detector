@@ -3,6 +3,19 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.3.1] - 2026-12-11
+
+### 修复
+
+- **截断样本速率偏高（`lib/detect.js`）**：宽限窗口内收到的 usage 包含截断后继续生成的 token，原先耗时却停在收满时刻，导致速率偏高。现在拿到 usage 时耗时算到 usage 到达的时刻。
+- **失败样本不再计入汇总速率（`lib/runner.js`）**：轮次与整次检测的加权速率只统计成功完成或截断的样本。
+- **可关闭宽限窗口**：`sampleOnce` 新增 `usageGraceMs` 参数（默认 1000），设为 0 时收满即取消，不额外生成与计费，但这条样本拿不到速率。
+- 结果卡片代码缩进整理（`client.js`）。
+
+### 测试
+
+- `scripts/throughput-test.mjs` 增加截断耗时口径、`usageGraceMs: 0` 与失败样本不计入汇总的用例。
+
 ## [1.3.0] - 2026-12-11
 
 ### 新增
