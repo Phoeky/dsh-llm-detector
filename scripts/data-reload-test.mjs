@@ -5,11 +5,11 @@
  * 用法：node scripts/data-reload-test.mjs
  */
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { encodeDetector } from '../lib/codec.js'
-import { clearDataCache, loadData } from '../lib/data.js'
+import { clearDataCache, loadData, loadModels } from '../lib/data.js'
 
 const tempDir = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-data-reload-'))
 
@@ -67,6 +67,17 @@ try {
   // 4. 再次读取 v2 仍命中新缓存
   const fourth = await loadData({ dir: tempDir })
   assert.strictEqual(fourth, third, '更新后的文件未再变化时应复用新缓存')
+
+  // 5. 指纹库只读模型清单：没有 detector.bin 时依然可用，且按元信息缓存
+  const modelsOnlyDir = join(tempDir, 'models-only')
+  await mkdir(modelsOnlyDir, { recursive: true })
+  await writeFile(join(modelsOnlyDir, 'models.json'), v2.modelsJson, 'utf8')
+  const bank = await loadModels({ dir: modelsOnlyDir })
+  assert.equal(bank.models.length, 2)
+  assert.equal(bank.builtAt, '2026-12-03T19:16:16.149Z')
+  assert.strictEqual(await loadModels({ dir: modelsOnlyDir }), bank, '文件未变化时应复用内存缓存')
+  await assert.rejects(() => loadData({ dir: modelsOnlyDir }), /ENOENT|no such file|找不到/, '缺少检测器时完整加载应失败')
+  clearDataCache(modelsOnlyDir)
 
   console.log('DATA RELOAD TEST PASS')
 } finally {

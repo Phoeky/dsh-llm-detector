@@ -140,6 +140,8 @@ export function apply(ctx) {
                 model_like: { type: 'string' },
                 sequence: { type: 'string' },
                 used_outputs: { type: 'integer' },
+                tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                throughput_samples: { type: 'integer' },
                 top: {
                   type: 'array',
                   items: {
@@ -186,6 +188,9 @@ export function apply(ctx) {
                       finished_at: { type: 'integer' },
                       prompt: { type: 'string' },
                       text: { type: 'string' },
+                      output_tokens: { oneOf: [{ type: 'integer' }, { type: 'null' }] },
+                      request_elapsed_ms: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                      tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
                     },
                   },
                 },
@@ -214,6 +219,8 @@ export function apply(ctx) {
               tied: { type: 'boolean' },
               probability_rounds: { type: 'integer' },
               uncalibrated_rounds: { type: 'integer' },
+              tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+              throughput_samples: { type: 'integer' },
             },
           },
           notes: { type: 'array', items: { type: 'string' } },
@@ -241,6 +248,8 @@ export function apply(ctx) {
                 top_candidate_rounds: { type: 'integer' },
                 mean_probability: { type: 'string' },
                 tied: { type: 'boolean' },
+                tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                throughput_samples: { type: 'integer' },
               },
             },
           },
@@ -250,6 +259,7 @@ export function apply(ctx) {
         },
       },
       render(_args, value) {
+        const rate = value => Number.isFinite(value) ? `${value.toFixed(2)} tok/s` : '不可用'
         if (value.action === 'list') {
           const lines = value.providers.map(provider => `- ${provider.id} (${provider.name})`)
           if (value.models.length) {
@@ -278,7 +288,7 @@ export function apply(ctx) {
           const probability = round.probability === ''
             ? '无置信度'
             : `置信度 ${(Number(round.probability) * 100).toFixed(1)}%`
-          const head = `第 ${round.index} 轮：${round.prediction_name || round.evidence_label}（${probability}，有效样本 ${round.used_outputs}/3）`
+          const head = `第 ${round.index} 轮：${round.prediction_name || round.evidence_label}（${probability}，有效样本 ${round.used_outputs}/${round.sample_total ?? round.samples.length}，本轮输出速率 ${rate(round.tokens_per_second)}）`
           const top = round.top.length
             ? `  候选：${round.top.map(item => `${item.display_name}${item.probability ? ` ${(Number(item.probability) * 100).toFixed(1)}%` : ''}`).join(' · ')}`
             : ''
@@ -286,7 +296,7 @@ export function apply(ctx) {
             const detail = sample.error
               ? `失败：${sample.error}`
               : `${sample.state} ${sample.count}/${sample.expected_count}`
-            return `  样本${index + 1}：${detail}`
+            return `  样本${index + 1}：${detail} · 输出速率 ${rate(sample.tokens_per_second)}`
           })
           return [head, top, ...samples].filter(Boolean).join('\n')
         })
@@ -296,7 +306,7 @@ export function apply(ctx) {
         const notes = value.notes.map(note => `注意：${note}`)
         return [{
           type: 'text',
-          text: [`${value.provider}/${value.model} 的数字指纹检测：`, ...lines, summary, ...notes].join('\n'),
+          text: [`${value.provider}/${value.model} 的数字指纹检测：`, ...lines, summary, `本次输出速率：${rate(value.summary.tokens_per_second)}`, ...notes].join('\n'),
         }]
       },
     },

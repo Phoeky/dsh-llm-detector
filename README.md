@@ -36,6 +36,9 @@
 ## 特性
 
 - 🧭 **左侧边栏面板**：选渠道与模型、实时进度、取消、失败样本单独重试。
+- 🎯 **被测对象一目了然**：结果卡片顶部固定显示本次检测的渠道与模型，历史记录每行同样标明。
+- ⚡ **输出速率（tok/s）**：每条样本、每一轮与整次检测都显示输出速率并说明口径；缺少用量数据时显示“不可用”，不做估算。
+- 📚 **模型指纹库页签**：按系列浏览参考库的全部模型与各自的参考回答数，支持按名称、ID、系列搜索。
 - 💬 **对话里也能用**：直接说“检测当前模型的指纹”，助手会调用 `llm_fingerprint` 工具。
 - 🎚️ **思考强度可选**：读取模型真实支持的档位（low/high/max 等），也可保持模型默认。
 - 📊 **可解释的结果**：第一候选、前 5 名、校准置信度、序列检查、每条样本的整数数与失败原因。
@@ -139,6 +142,10 @@ npm install dsh-llm-detector        # 装进某个项目（DSH 本身不读取�
    “最常见候选”；
 6. 每次检测结束自动写入本地**检测历史**卡片，可按关键词筛选、点击回看完整快照、一键“填入表单”复用参数重测，或单条删除 / 清空历史。
 
+页面顶部可在 **检测** 与 **模型指纹库** 两个页签之间切换。结果卡片顶部固定显示 **被测对象**（渠道 / 模型），
+并给出 **本次检测平均**、每轮 **本轮平均** 与每条样本的 **输出速率**（tok/s）；速率 = 渠道报告的输出 token 数 ÷
+本地请求总耗时（含等待与流式传输），不是纯生成速度，渠道未报告用量时显示“不可用”。
+
 页面里的“两种使用方式”和“如何解读结果”默认收起，点开即可查看说明。
 面板顶部还有 **在 GitHub 上点个 ⭐** 的仓库跳转链接。
 
@@ -181,7 +188,7 @@ reasoning_effort: low              # 可选，需为模型支持的档位
 include_replies: false             # 是否在结果里附带提示词与原始回答
 ```
 
-返回每轮的第一候选、前 5 个候选、置信度、序列检查、样本诊断与 token 用量，以及跨轮的
+返回每轮的第一候选、前 5 个候选、置信度、序列检查、样本诊断、token 用量与输出速率，以及跨轮的
 “最常见候选”。
 
 ```text
@@ -225,6 +232,7 @@ limit: 10                          # 可选，1–50，默认 10
 - 参考库用裸 API 的文字提示词采集；DSH 的适配层可能注入系统提示或改写请求，结果可能偏离。
 - 同源、蒸馏或共用分词器的模型指纹天然接近，可能互相混淆。
 - 渠道限流（例如每账号并发上限）会让部分样本失败，可在样本卡片上单独重试。
+- 输出速率依赖渠道报告的用量：渠道未返回 usage（或返回 0）时显示“不可用”，汇总只计入有速率数据的样本。
 - 本版本不含分词器探测（对照 API 的 token 计数反推上游分词器）与图片模式。
 - 历史记录持久化保存在 `<DSH_HOME>/llm-detector/history.json`（默认保留最近 100 条），可随时在面板中单条删除或清空。
 
@@ -255,6 +263,8 @@ node scripts/smoke.mjs         # 离线：编解码往返、合成排名、序�
 node scripts/routes-test.mjs   # 离线：connection.fetch 路由注册、鉴权与请求校验
 node scripts/history-test.mjs  # 离线：历史持久化存储、重试同步与工具 history 动作
 node scripts/retry-test.mjs    # 离线：轮次结束后的单样本重试
+node scripts/throughput-test.mjs  # 离线：输出速率采样、加权汇总与旧记录兼容
+node scripts/data-reload-test.mjs # 离线：参考库热重载与指纹库只读清单
 node scripts/retry-live-test.mjs  # 离线：本轮采样期间的单样本重试
 node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017   # 真实：走 UI 相同认证 HTTP 路由（需 DSH_COOKIE 或 DSH_CONNECT_TOKEN）
 ```
@@ -270,7 +280,7 @@ node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017   # 真实：走 UI �
 | `index.js` | Host 插件：注册 `llm_fingerprint` 工具与 `/api/llm-detector/*` 路由 |
 | `client.js` | 浏览器端：左侧边栏图标与检测面板 |
 | `lib/runner.js` | 检测作业编排：UI 与工具共用，含取消、重试、单样本状态 |
-| `lib/routes.js` | 经 `ctx.connection.fetch.register` 注册的认证 HTTP 路由（bootstrap / models / model / start / job / cancel / retry / history） |
+| `lib/routes.js` | 经 `ctx.connection.fetch.register` 注册的认证 HTTP 路由（bootstrap / bank / models / model / start / job / cancel / retry / history） |
 | `lib/history.js` | 检测历史持久化存储（原子落盘、容量裁剪、筛选与容错读取） |
 | `lib/detect.js` | 经 `ctx.llm.stream` 采样与截断判定 |
 | `lib/proxy.js` | 出站代理实现（直连/系统/手动；界面暂未提供入口，可用 `/api/llm-detector/proxy/*` 配置） |
