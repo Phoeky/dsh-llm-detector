@@ -3,6 +3,12 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.3.2] - 2026-12-12
+
+### 数据
+
+- 同步上游 [lm-detector](https://github.com/Ikaleio/lm-detector) 2026-12-11 参考库，新增 **gpt-6.3-astra** 的 36 条参考样本。参考库现含 **84 个模型、3,601 条样本**，冻结检测器与校准参数（τ ≈ 5.168）同步更新。
+
 ## [1.3.1] - 2026-12-11
 
 ### 修复
