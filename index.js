@@ -34,7 +34,7 @@ export function apply(ctx) {
   }, 'dsh-llm-detector: proxy')
   const tool = {
     name: 'llm_fingerprint',
-    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered providers and their models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes 3 real model calls per round (more tokens than a chat turn) and returns a calibrated ranking, not an identity proof.',
+    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes 3 real model calls per round (more tokens than a chat turn) and returns a calibrated ranking, not an identity proof.',
     parameters: {
       type: 'object',
       additionalProperties: false,
