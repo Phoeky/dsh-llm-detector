@@ -69,7 +69,7 @@
 插件已发布到 npm，包名就是 `dsh-llm-detector`：
 
 1. 打开 DSH 的 **Plugins** 页面，点 **Add plugin**；
-2. 在输入框里填 `dsh-llm-detector`（想固定版本可写 `dsh-llm-detector@1.3.2`），确认安装；
+2. 在输入框里填 `dsh-llm-detector`（想固定版本可写 `dsh-llm-detector@1.3.3`），确认安装；
 3. 安装完成后左侧边栏出现 **模型指纹** 图标。若没有立即出现，刷新页面或重开一个会话。
 
 在对话里也可以让助手代装：
@@ -85,7 +85,7 @@
 包已发布到 npm，可以先获取或在本地检查包内容：
 
 ```bash
-npm view dsh-llm-detector version   # 1.3.2
+npm view dsh-llm-detector version   # 1.3.3
 npm pack dsh-llm-detector           # 下载 tarball 并查看内容
 npm install dsh-llm-detector        # 装进某个项目（DSH 本身不读取项目的 node_modules）
 ```
@@ -116,7 +116,7 @@ npm install dsh-llm-detector        # 装进某个项目（DSH 本身不读取�
 ### 更新已安装的版本
 
 - 从 npm 安装：在 **Plugins** 里点该插件的升级/重装，或重新执行
-  `plugin_manager install_bundle` 并指定新版本，如 `dsh-llm-detector@1.3.2`；
+  `plugin_manager install_bundle` 并指定新版本，如 `dsh-llm-detector@1.3.3`；
 - 从源码目录安装：源码改动后需要让 Host 重新加载——在 **Plugins** 里把该插件行**禁用再启用**，
   或重启 DSH。直接改文件不会热替换正在运行的模块。
 
@@ -131,7 +131,7 @@ npm install dsh-llm-detector        # 装进某个项目（DSH 本身不读取�
 
 点击左侧边栏的 **模型指纹** 图标（与 Plugins、Schedules 同一列），打开检测页：
 
-1. **渠道**：选择 DSH 已注册的 provider，**模型** 下拉框会自动加载该 provider 的模型目录；
+1. **渠道**：选择 DSH 已注册且**带模型**的 provider（模型目录为空或读不出来的渠道不会出现在下拉框里），**模型** 下拉框会自动加载该 provider 的模型目录；
 2. **轮数** 1–3、**并发** 默认 3、**思考强度** 可选模型默认或具体档位；
    “显示提示词与原始回答”默认开启；
 3. 点 **开始检测**。页面实时显示每条样本的状态（排队 / 请求中 / 生成中 / 完成 / 截断采用 /
@@ -175,7 +175,7 @@ npm install dsh-llm-detector        # 装进某个项目（DSH 本身不读取�
 action: list
 ```
 
-列出 DSH 已注册的 provider；传入 `provider` 时再列出它的模型目录。
+列出 DSH 已注册且至少有一个模型的 provider；传入 `provider` 时再列出它的模型目录。
 
 ```text
 action: detect

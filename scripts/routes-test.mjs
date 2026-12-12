@@ -28,7 +28,7 @@ function assertDshFetchRoute(route) {
   assert.equal(typeof route.fetch, 'function', `fetch 处理器必须是函数: ${route.path}`)
 }
 
-function createMockContext({ withConnection = true } = {}) {
+function createMockContext({ withConnection = true, providers, modelsByProvider } = {}) {
   const routes = new Map()
   const effects = []
   const registeredTools = []
@@ -36,8 +36,13 @@ function createMockContext({ withConnection = true } = {}) {
   const provided = new Map()
 
   const llm = {
-    listProviders: () => [{ id: 'mock', name: 'Mock' }],
-    listModels: async () => [{ id: 'mock-model', name: 'Mock model' }],
+    listProviders: () => providers ?? [{ id: 'mock', name: 'Mock' }],
+    listModels: async (provider) => {
+      const override = modelsByProvider?.[provider]
+      if (override instanceof Error) throw override
+      if (Array.isArray(override)) return override
+      return [{ id: 'mock-model', name: 'Mock model' }]
+    },
     resolveModelInfo: async () => ({
       reasoning: { defaultEffort: 'low', efforts: [{ id: 'low', name: 'Low' }] },
     }),
@@ -147,7 +152,7 @@ for (const [path, methods] of Object.entries(expectedMethods)) {
   assert.deepEqual(route.methods, methods, `路由方法不匹配: ${path}`)
 }
 
-const callRoute = async (path, init = {}) => {
+const callRouteOn = async (routes, path, init = {}) => {
   const url = new URL(path, 'http://dsh.internal')
   const route = routes.get(url.pathname)
   assert.ok(route, `未找到路由: ${url.pathname}`)
@@ -155,6 +160,7 @@ const callRoute = async (path, init = {}) => {
   assert.ok(route.methods.includes(method), `方法 ${method} 不被 ${url.pathname} 允许`)
   return route.fetch(new Request(url, { ...init, method }))
 }
+const callRoute = (path, init = {}) => callRouteOn(routes, path, init)
 
 // 2. GET /bootstrap /models /model /proxy
 const bootRes = await callRoute('/api/llm-detector/bootstrap')
@@ -297,6 +303,38 @@ apply(headless.ctx)
 assert.equal(headless.registeredTools.length, 1)
 assert.equal(headless.routes.size, 0)
 headless.ctx.disposeAll()
+
+// 8. 渠道选择器只列出带模型的渠道：目录为空或读不出来的渠道不出现在 bootstrap 里
+const filtered = createMockContext({
+  providers: [
+    { id: 'has-models', name: 'Has models' },
+    { id: 'no-models', name: 'No models' },
+    { id: 'broken', name: 'Broken' },
+  ],
+  modelsByProvider: {
+    'has-models': [{ id: 'model-a', name: 'Model A' }],
+    'no-models': [],
+    broken: new Error('模型目录不可用'),
+  },
+})
+apply(filtered.ctx)
+const filteredBoot = await (await callRouteOn(filtered.routes, '/api/llm-detector/bootstrap')).json()
+assert.deepEqual(
+  filteredBoot.providers.map(item => item.id),
+  ['has-models'],
+  '模型目录为空或读取失败的渠道不应出现在渠道选择器里',
+)
+assert.equal(filteredBoot.default, null)
+
+// 显式点名某个渠道时照旧回答，方便排查它到底有没有模型
+const explicitEmpty = await (await callRouteOn(filtered.routes, '/api/llm-detector/models?provider=no-models')).json()
+assert.deepEqual(explicitEmpty.models, [])
+assert.deepEqual(explicitEmpty.providers.map(item => item.id), ['no-models'])
+const explicitBroken = await callRouteOn(filtered.routes, '/api/llm-detector/models?provider=broken')
+assert.equal(explicitBroken.status, 400)
+filtered.ctx.disposeAll()
+assert.equal(filtered.routes.size, 0)
+
 await rm(tempDir, { recursive: true, force: true })
 
 console.log('ROUTES TEST PASS')

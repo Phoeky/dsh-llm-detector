@@ -80,7 +80,7 @@ If this plugin is useful, consider [starring it on GitHub](https://github.com/Ph
 The plugin is published on npm as `dsh-llm-detector`:
 
 1. Open DSH's **Plugins** page and click **Add plugin**;
-2. Enter `dsh-llm-detector` (pin a version with `dsh-llm-detector@1.3.2` if you prefer), then confirm;
+2. Enter `dsh-llm-detector` (pin a version with `dsh-llm-detector@1.3.3` if you prefer), then confirm;
 3. The **Model fingerprint** icon appears in the left sidebar. If it does not, refresh the page or
    open a new session.
 
@@ -97,7 +97,7 @@ The assistant calls `plugin_manager`'s `install_bundle` with the package name `d
 The package is on npm; you can inspect or install it locally:
 
 ```bash
-npm view dsh-llm-detector version   # 1.3.2
+npm view dsh-llm-detector version   # 1.3.3
 npm pack dsh-llm-detector           # download the tarball and inspect its contents
 npm install dsh-llm-detector        # install into a project (DSH does not read project node_modules)
 ```
@@ -129,7 +129,7 @@ The plugin does not write profile configuration files and stores no keys or endp
 ### Updating
 
 - npm install: use the upgrade/reinstall action in **Plugins**, or run
-  `plugin_manager install_bundle` with a version, e.g. `dsh-llm-detector@1.3.2`;
+  `plugin_manager install_bundle` with a version, e.g. `dsh-llm-detector@1.3.3`;
 - source checkout: after editing files, make the Host reload the plugin — toggle the plugin row
   **off and on** in **Plugins**, or restart DSH. Editing files does not hot-replace running modules.
 
@@ -144,7 +144,7 @@ The plugin does not write profile configuration files and stores no keys or endp
 
 Click the **Model fingerprint** icon in the left sidebar (same column as Plugins and Schedules):
 
-1. **Provider**: pick a registered provider; the **Model** list loads that provider's catalog;
+1. **Provider**: pick a registered provider that has models (channels whose catalog is empty or unreadable are not listed); the **Model** list loads that provider's catalog;
 2. **Rounds** 1–3, **Parallel** defaults to 3, **Reasoning effort** can stay at the model default or
    use a supported level; **Show prompts and raw replies** is on by default;
 3. Click **Start detection**. Each sample's state (queued / requesting / streaming / complete /
@@ -193,7 +193,7 @@ sample diagnostics.
 action: list
 ```
 
-Lists registered providers; with `provider`, lists that provider's models.
+Lists registered providers that advertise at least one model; with `provider`, lists that provider's models.
 
 ```text
 action: detect
