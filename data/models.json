@@ -1,6 +1,6 @@
 {
   "schema": "dsh-llm-detector-models-v1",
-  "bank_built_at": "2026-12-11T19:13:40.366Z",
+  "bank_built_at": "2026-12-14T11:57:33.071Z",
   "bank_schema": "robust-number-fingerprint-bank",
   "models": [
     {
@@ -445,20 +445,6 @@
       "response_count": 36
     },
     {
-      "id": "openpangu-2.0-flash",
-      "display_name": "openpangu-2.0-flash",
-      "family": "openpangu",
-      "family_name": "openPangu",
-      "response_count": 36
-    },
-    {
-      "id": "openpangu-2.0-pro",
-      "display_name": "openpangu-2.0-pro",
-      "family": "openpangu",
-      "family_name": "openPangu",
-      "response_count": 36
-    },
-    {
       "id": "muse-ember",
       "display_name": "muse-ember",
       "family": "muse",
@@ -589,6 +575,13 @@
       "display_name": "gpt-6.3-astra",
       "family": "gpt",
       "family_name": "GPT",
+      "response_count": 36
+    },
+    {
+      "id": "deepseek-v4.1-flash-1214",
+      "display_name": "deepseek-v4.1-flash-1214",
+      "family": "deepseek",
+      "family_name": "DeepSeek",
       "response_count": 36
     }
   ]
