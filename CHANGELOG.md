@@ -3,6 +3,23 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.3.5] - 2026-12-14
+
+### 数据
+
+- **保留上游已退役的身份**：上游 2026-12-14 库移除了 **openPangu 2.0 Pro / Flash**（各 36 条参考样本）。本插件不跟随移除，两条身份继续作为闭集候选，参考库为 **85 个模型、3,637 条样本**。
+- 新增 `scripts/retain.mjs` 与 `data/retained.json`：把上游移除的身份（参考向量、模型中心、Hellinger 质心、环境质心与元数据）存档；`scripts/build-data.mjs` 构建时按模型索引追加回冻结检测器，同步扩展 `model_ids`、`response_counts`、`model_order`、`hellinger.centroids`、`ordered_blocks.centroids`、`environment_centroids` 与置信度绑定。
+- 同时同步上游 2026-12-14 新增的 **DeepSeek V4.1 Flash 1214**，检测器与校准参数（τ ≈ 5.202）保持上游最新。
+
+### 说明
+
+- 保留身份来自 2026-12-11 的冻结检测器，与新版参数存在约 0.4% 的数值漂移，属近似回填。
+- 保留盘古会让部分千问样本的首选偏向盘古（上游实测：移除前 `qwen3.8-omni-flash` 第 2 组、`qwen3.8-flash` 第 2 组的首选为盘古）。需要完全跟随上游判定时，可临时使用不含保留身份的上游原库。
+
+### 测试
+
+- 参考库换版后重跑全部离线回归（`smoke`、`retry-test`、`retry-live-test`、`history-test`、`routes-test`、`data-reload-test`）。
+
 ## [1.3.4] - 2026-12-14
 
 ### 数据
