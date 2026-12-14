@@ -3,6 +3,17 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.3.4] - 2026-12-14
+
+### 数据
+
+- 同步上游 [lm-detector](https://github.com/Ikaleio/lm-detector) 2026-12-14 参考库：新增 **DeepSeek V4.1 Flash 1214**（`deepseek-v4.1-flash-1214`）的 36 条参考样本；上游同时**退役 openPangu 2.0 Pro / Flash** 两条身份，移除其 72 条样本与模型页例外。
+- 参考库现含 **83 个模型、3,565 条样本**（上一版 84 个模型、3,601 条样本），冻结检测器与校准参数（τ ≈ 5.202）一并更新。退役的 openPangu 两个身份不再作为闭集候选出现，相关渠道会落到最相近的其余模型。
+
+### 测试
+
+- 参考库换版后重跑全部离线回归（`smoke`、`retry-test`、`retry-live-test`、`history-test`、`routes-test`、`data-reload-test`）。
+
 ## [1.3.3] - 2026-12-12
 
 ### 变更与修复
