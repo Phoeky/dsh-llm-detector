@@ -7,7 +7,7 @@
 [![DSH plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-444444?style=flat-square)](#安装)
 [![npm](https://img.shields.io/npm/v/dsh-llm-detector?style=flat-square&color=555555&label=npm)](https://www.npmjs.com/package/dsh-llm-detector)
 [![license](https://img.shields.io/badge/license-MIT-444444?style=flat-square)](LICENSE)
-[![reference bank](https://img.shields.io/badge/reference%20bank-83%20models-555555?style=flat-square)](#数据与参考库)
+[![reference bank](https://img.shields.io/badge/reference%20bank-85%20models-555555?style=flat-square)](#数据与参考库)
 
 语言模型写出的“随机数”并不均匀：每个模型偏好的数值、区间、末位数字和跳变方式都相对稳定。
 本插件让模型凭第一反应写约 300 个 1–355 的整数，把结果与冻结的参考库比对，给出候选排名与
@@ -217,13 +217,17 @@ limit: 10                          # 可选，1–50，默认 10
 
 ## 数据与参考库
 
-参考库当前为 **83 个模型、3565 条参考样本**，以冻结的 `data/detector.bin`（约 6.6 MB）与
+参考库当前为 **85 个模型、3637 条参考样本**，以冻结的 `data/detector.bin`（约 6.7 MB）与
 `data/models.json` 随插件分发。
+
+上游会移除下架模型的参考批次；本插件不跟随移除，而是把退役身份存档在 `data/retained.json`，
+构建时合并回冻结检测器，此前能识别的模型继续参与候选。
 
 | 文件 | 内容 |
 | --- | --- |
 | `data/detector.bin` | 冻结的排名器与校准参数（二进制，SHA-256 绑定参考数据） |
 | `data/models.json` | 参考库模型清单（ID、展示名、家族、样本数） |
+| `data/retained.json` | 上游已移除、本插件保留的身份存档（构建时合并） |
 | `data/LM-DETECTOR-LICENSE` | 上游项目的 MIT 许可证文本 |
 
 ## 限制

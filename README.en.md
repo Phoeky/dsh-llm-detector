@@ -7,7 +7,7 @@
 [![DSH plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-444444?style=flat-square)](#install)
 [![npm](https://img.shields.io/npm/v/dsh-llm-detector?style=flat-square&color=555555&label=npm)](https://www.npmjs.com/package/dsh-llm-detector)
 [![license](https://img.shields.io/badge/license-MIT-444444?style=flat-square)](LICENSE)
-[![reference bank](https://img.shields.io/badge/reference%20bank-83%20models-555555?style=flat-square)](#data-and-reference-bank)
+[![reference bank](https://img.shields.io/badge/reference%20bank-85%20models-555555?style=flat-square)](#data-and-reference-bank)
 
 A language model's “random numbers” are not uniform: each model has fairly stable preferences for
 values, ranges, last digits and step sizes. This plugin asks the model to write about 300 integers
@@ -240,13 +240,18 @@ A detailed write-up is in [docs/principle-and-implementation.md](docs/principle-
 
 ## Data and reference bank
 
-The reference bank currently covers **83 models and 3,565 reference replies**, shipped as a frozen
-`data/detector.bin` (about 6.6 MB) plus `data/models.json`.
+The reference bank currently covers **85 models and 3,637 reference replies**, shipped as a frozen
+`data/detector.bin` (about 6.7 MB) plus `data/models.json`.
+
+The upstream project removes reference batches for retired models; this plugin keeps them in
+`data/retained.json` and merges them back into the frozen detector at build time, so models that
+were once detectable stay in the candidate set.
 
 | File | Contents |
 | --- | --- |
 | `data/detector.bin` | Frozen ranker and calibration parameters (binary, SHA-256 bound to the reference data) |
 | `data/models.json` | Model manifest (id, display name, family, sample count) |
+| `data/retained.json` | Identities removed upstream but kept by this plugin (merged at build time) |
 | `data/LM-DETECTOR-LICENSE` | MIT license text of the upstream project |
 
 ## Limitations
