@@ -44,6 +44,7 @@ usage:
 - 🎯 **Tested target up front**: the result card always names the provider and model that were tested, and every history row does the same.
 - ⚡ **Output rate (tok/s)**: shown per sample, per round and for the whole run, together with its definition; missing usage shows “Unavailable” instead of an estimate.
 - 📚 **Fingerprint bank tab**: browse every reference model grouped by family with its reply count, searchable by name, ID or family.
+- 🔄 **Update the bank online**: the “Update bank” button next to “Start detection” on the Detection tab and the “Update bank from upstream” button on the Model fingerprint bank tab both download and verify the upstream lm-detector frozen detector (falling back to the mainland mirror), merge locally retained retired identities, and write the result to `<DSH_HOME>/llm-detector/bank/` — no plugin release needed. Sync requests use the system proxy when one is configured, otherwise connect directly.
 - 💬 **Works from chat**: say “detect the current model's fingerprint” and the assistant calls the
   `llm_fingerprint` tool.
 - 🎚️ **Reasoning effort**: reads the efforts the model actually supports (low/high/max …), or keeps
@@ -247,6 +248,15 @@ The upstream project removes reference batches for retired models; this plugin k
 `data/retained.json` and merges them back into the frozen detector at build time, so models that
 were once detectable stay in the candidate set.
 
+Click **Update bank from upstream** on the **Model fingerprint bank** tab to sync online: it downloads
+the upstream manifest and chunked frozen detector from `https://lm.ikale.io/data/` (falling back to
+`https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`), verifies chunk sizes, the decompressed SHA-256 and
+the manifest binding before replacing local files. The synced bank is stored under
+`<DSH_HOME>/llm-detector/bank/` (`detector.bin`, `models.json`, `retained.json`, `meta.json`); `lib/data.js`
+prefers it and hot-reloads without a restart. Identities that upstream removed are archived into
+`retained.json` before merging back. An older upstream never downgrades the local bank, and any download
+or verification failure leaves the existing bank untouched.
+
 | File | Contents |
 | --- | --- |
 | `data/detector.bin` | Frozen ranker and calibration parameters (binary, SHA-256 bound to the reference data) |
@@ -303,6 +313,7 @@ node scripts/history-test.mjs     # offline: persistent history store, retry syn
 node scripts/retry-test.mjs       # offline: retry after a round finishes
 node scripts/throughput-test.mjs   # offline: output-rate sampling, weighted aggregates, legacy records
 node scripts/data-reload-test.mjs  # offline: reference bank hot reload and the read-only bank manifest
+node scripts/bank-sync-test.mjs    # offline: upstream bank sync (local mock upstream, checksum, retained identities, no downgrade)
 node scripts/retry-live-test.mjs  # offline: retry while the round is still sampling
 node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017   # live: same authenticated HTTP routes (needs DSH_COOKIE or DSH_CONNECT_TOKEN)
 ```
@@ -319,9 +330,11 @@ Plugin layout:
 | `client.js` | Browser half: sidebar icon and detection panel |
 | `lib/runner.js` | Detection job orchestration shared by panel and tool, including cancel and retry |
 | `lib/routes.js` | Authenticated HTTP routes via `ctx.connection.fetch.register` (bootstrap / bank / models / model / start / job / cancel / retry / history) |
+| `lib/bank-sync.js` | Upstream bank sync: chunk download and verification, retained-identity merge, atomic local write |
+| `lib/bank-merge.js` | Archiving and merging retained (retired) identities, shared by the build script and runtime sync |
 | `lib/history.js` | Persistent detection history store (atomic writes, retention cap, filtering, graceful recovery) |
 | `lib/detect.js` | Sampling through `ctx.llm.stream` and truncation detection |
 | `lib/detector.js` | Ranking, calibration and result decisions |
 | `lib/challenge.js` | Five-language challenge generator |
 | `lib/proxy.js` | Outbound proxy implementation (direct/system/manual; no panel UI yet, configurable through `/api/llm-detector/proxy/*`) |
-| `lib/data.js`, `lib/codec.js` | Reference data loading and binary detector decoding |
+| `lib/data.js`, `lib/codec.js` | Reference data loading (synced directory preferred, hot reload) and binary detector decoding |

@@ -28,6 +28,17 @@ window.__ModuleLoader__.load({
         bankFamily: '系列：{family}',
         bankModelResponses: '{n} 条回答',
         bankRefreshing: '正在刷新…',
+        bankUpdate: '从上游更新指纹库',
+        updateBankShort: '更新指纹库',
+        bankUpdating: '正在从上游更新…',
+        bankUpdateHint: '从上游 lm-detector 参考库同步指纹库到本地；默认经系统代理（如已设置），否则直连。',
+        bankUpdateDone: '已从上游更新指纹库：{n} 个模型，构建于 {date}。',
+        bankUpdateCurrent: '指纹库已是最新（构建于 {date}）。',
+        bankUpdateFailed: '更新指纹库失败：{error}',
+        bankRetained: '包含 {n} 个保留的已退役模型。',
+        bankArchived: '新归档 {n} 个本地保留身份。',
+        bankSourceBundled: '来源：随插件内置',
+        bankSourceSynced: '来源：{date} 从上游同步',
         referenceSummary: '参考库：{n} 个模型 · {date}',
         sampleOutputRate: '输出速率：{rate}',
         roundOutputRate: '本轮平均：{rate}',
@@ -163,6 +174,17 @@ window.__ModuleLoader__.load({
         bankFamily: 'Family: {family}',
         bankModelResponses: '{n} replies',
         bankRefreshing: 'Refreshing…',
+        bankUpdate: 'Update bank from upstream',
+        updateBankShort: 'Update bank',
+        bankUpdating: 'Updating from upstream…',
+        bankUpdateHint: 'Sync the fingerprint bank from the upstream lm-detector reference bank. Uses the system proxy when one is configured, otherwise connects directly.',
+        bankUpdateDone: 'Fingerprint bank updated from upstream: {n} models, built {date}.',
+        bankUpdateCurrent: 'Fingerprint bank is up to date (built {date}).',
+        bankUpdateFailed: 'Could not update the fingerprint bank: {error}',
+        bankRetained: 'Includes {n} retained retired models.',
+        bankArchived: 'Archived {n} local retained identities.',
+        bankSourceBundled: 'Source: bundled with the plugin',
+        bankSourceSynced: 'Source: synced from upstream on {date}',
         referenceSummary: 'Reference bank: {n} models · {date}',
         sampleOutputRate: 'Output rate: {rate}',
         roundOutputRate: 'Round average: {rate}',
@@ -435,6 +457,21 @@ window.__ModuleLoader__.load({
         return data
       }
 
+      const bankUpdateSummary = (result) => {
+        if (!result) return ''
+        const date = formatDate(result.built_at)
+        if (!result.updated) {
+          const parts = [t('bankUpdateCurrent', { date })]
+          if (result.notes?.length) parts.push(...result.notes)
+          return parts.join(' ')
+        }
+        const parts = [t('bankUpdateDone', { n: result.models, date })]
+        if (result.retained?.length) parts.push(t('bankRetained', { n: result.retained.length }))
+        if (result.archived?.length) parts.push(t('bankArchived', { n: result.archived.length }))
+        if (result.notes?.length) parts.push(...result.notes)
+        return parts.join(' ')
+      }
+
       function Icon({ size }) {
         const px = typeof size === 'number' && size > 0 ? size : 16
         return h('svg', { width: px, height: px, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
@@ -519,7 +556,7 @@ window.__ModuleLoader__.load({
             round.evidence_reason ? h('div', { style: { marginTop: '6px' } }, round.evidence_reason) : null))
       }
 
-      function BankView({ bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank }) {
+      function BankView({ bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank, updateBank, bankUpdating, bankUpdate }) {
         const models = bank?.models ?? []
         const query = bankQuery.trim().toLowerCase()
         const matches = models.filter(item => [item.id, item.display_name, item.family, item.family_name]
@@ -537,17 +574,25 @@ window.__ModuleLoader__.load({
               placeholder: t('bankSearch'), 'aria-label': t('bankSearch'),
               onChange: event => setBankQuery(event.target.value),
             }) : null,
-            bank || bankError ? h('button', {
-              type: 'button', className: 'dfp-btn dfp-btn-sm', onClick: loadBank, disabled: bankLoading,
-            }, t(bankError ? 'bankRetry' : 'refresh')) : null),
+            bank || bankError ? h(React.Fragment, null,
+              h('button', {
+                type: 'button', className: 'dfp-btn dfp-btn-sm', onClick: updateBank,
+                disabled: bankUpdating || bankLoading, title: t('bankUpdateHint'),
+              }, bankUpdating ? t('bankUpdating') : t('bankUpdate')),
+              h('button', {
+                type: 'button', className: 'dfp-btn dfp-btn-sm', onClick: loadBank, disabled: bankLoading,
+              }, t(bankError ? 'bankRetry' : 'refresh'))) : null),
           bankLoading && !bank ? h('div', { className: 'dfp-empty', role: 'status' }, t('bankLoading')) : null,
           bankLoading && bank ? h('p', { className: 'dfp-note', role: 'status' }, t('bankRefreshing')) : null,
           bankError ? h('div', { className: 'dfp-error', role: 'alert' }, t('bankError', { error: bankError })) : null,
+          bankUpdate?.ok ? h('p', { className: 'dfp-note', role: 'status' }, bankUpdateSummary(bankUpdate.result)) : null,
+          bankUpdate && !bankUpdate.ok ? h('div', { className: 'dfp-error', role: 'alert' }, t('bankUpdateFailed', { error: bankUpdate.error })) : null,
           bank ? h(React.Fragment, null,
             h('p', { className: 'dfp-note' }, [
               t('bankCount', { n: matches.length, total: models.length }),
               t('bankResponses', { n: matches.reduce((sum, item) => sum + (item.response_count ?? 0), 0) }),
               t('bankBuiltAt', { date: formatDate(bank.built_at) }),
+              bank.source === 'synced' ? t('bankSourceSynced', { date: formatDate(bank.synced_at) }) : t('bankSourceBundled'),
             ].join(' · ')),
             !matches.length ? h('div', { className: 'dfp-empty' }, t(models.length ? 'bankNoMatch' : 'bankEmpty')) : null,
             Array.from(families, ([family, entries]) => h('section', { key: family, className: 'dfp-bank-group' },
@@ -590,6 +635,8 @@ window.__ModuleLoader__.load({
         const [bankLoading, setBankLoading] = React.useState(false)
         const [bankError, setBankError] = React.useState('')
         const [bankQuery, setBankQuery] = React.useState('')
+        const [bankUpdating, setBankUpdating] = React.useState(false)
+        const [bankUpdate, setBankUpdate] = React.useState(null)
         const loadBank = async () => {
           setBankLoading(true); setBankError('')
           try { setBank(await api('/bank')) } catch (cause) { setBankError(cause.message) }
@@ -620,6 +667,22 @@ window.__ModuleLoader__.load({
             // 静默跳过偶发网络波动，避免打断当前操作
           }
         }, [])
+
+        const updateBank = async () => {
+          if (bankUpdating) return
+          setBankUpdating(true)
+          setBankUpdate(null)
+          try {
+            const result = await api('/bank/update', { method: 'POST', write: true, body: '{}' })
+            setBank(await api('/bank'))
+            await refreshReference(true)
+            setBankUpdate({ ok: true, result })
+          } catch (cause) {
+            setBankUpdate({ ok: false, error: cause.message })
+          } finally {
+            setBankUpdating(false)
+          }
+        }
 
         React.useEffect(() => {
           const onFocus = () => {
@@ -1006,7 +1069,7 @@ window.__ModuleLoader__.load({
                 'aria-pressed': activeTab === tab, onClick: () => setActiveTab(tab),
               }, t(`${tab}Tab`)))),
             activeTab === 'bank'
-              ? h(BankView, { bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank })
+              ? h(BankView, { bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank, updateBank, bankUpdating, bankUpdate })
               : h(React.Fragment, null,
             h('div', { className: 'dfp-card' },
               loading ? h('div', { className: 'dfp-empty' }, t('loading')) : h(React.Fragment, null,
@@ -1054,6 +1117,12 @@ window.__ModuleLoader__.load({
                     disabled: running || pendingAction || modelsLoading || !provider || !model || !models.some(item => item.id === model) || !reference || retrying,
                     onClick: start,
                   }, running ? t('running') : job ? t('rerun') : t('start')),
+                  h('button', {
+                    className: 'dfp-btn',
+                    disabled: running || pendingAction || bankUpdating,
+                    title: t('bankUpdateHint'),
+                    onClick: updateBank,
+                  }, bankUpdating ? t('bankUpdating') : t('updateBankShort')),
                   running ? h('button', { className: 'dfp-btn', disabled: pendingAction || job?.status === 'cancelling', onClick: cancel },
                     job?.status === 'cancelling' ? t('cancelling') : t('cancel')) : null,
                   h('label', { className: 'dfp-check' },
@@ -1064,6 +1133,8 @@ window.__ModuleLoader__.load({
                       onChange: event => setIncludeReplies(event.target.checked),
                     }),
                     t('showReplies'))),
+                bankUpdate?.ok ? h('p', { className: 'dfp-note', role: 'status' }, bankUpdateSummary(bankUpdate.result)) : null,
+                bankUpdate && !bankUpdate.ok ? h('div', { className: 'dfp-error', role: 'alert' }, t('bankUpdateFailed', { error: bankUpdate.error })) : null,
                 !loading && !providers.length ? h('p', { className: 'dfp-note dfp-warn' }, t('noProvider')) : null,
                 !loading && provider && !modelsLoading && !models.length ? h('p', { className: 'dfp-note' }, t('noModels')) : null,
                 h('p', { className: 'dfp-note', style: { marginTop: '12px' } }, t('cost')),

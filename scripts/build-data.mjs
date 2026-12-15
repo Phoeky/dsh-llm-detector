@@ -18,6 +18,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decodeDetector, encodeDetector } from '../lib/codec.js'
+import { mergeRetained } from '../lib/bank-merge.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
@@ -28,14 +29,6 @@ await mkdir(out, { recursive: true })
 const bank = JSON.parse(await readFile(join(root, 'data-bank.json'), 'utf8'))
 if (bank.schema !== 'robust-number-fingerprint-bank') throw new Error(`unexpected bank schema: ${bank.schema}`)
 
-const fromBase64 = (text) => {
-  const buffer = Buffer.from(text, 'base64')
-  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
-  const values = new Float32Array(buffer.byteLength / 4)
-  for (let i = 0; i < values.length; i++) values[i] = view.getFloat32(i * 4, true)
-  return Array.from(values)
-}
-
 async function readRetained() {
   try {
     const doc = JSON.parse(await readFile(join(out, 'retained.json'), 'utf8'))
@@ -45,84 +38,6 @@ async function readRetained() {
     if (error.code === 'ENOENT') return { identities: [], updated_at: null }
     throw error
   }
-}
-
-/** 把上游已移除的身份追加回冻结检测器（按模型索引的数组全部同步扩展）。 */
-function mergeRetained(artifact, identities) {
-  const present = new Set(artifact.model_ids)
-  const pending = identities.filter(item => !present.has(item.id))
-  if (!pending.length) return { artifact, added: [] }
-
-  const source = artifact.ranker.bank.ordered_blocks
-  const modelIds = [...artifact.model_ids]
-  const responseCounts = [...artifact.response_counts]
-  const ranker = {
-    ...artifact.ranker,
-    references: [...artifact.ranker.references],
-    lda_weights: [...artifact.ranker.lda_weights],
-    lda_bias: [...artifact.ranker.lda_bias],
-    positional: {
-      ...artifact.ranker.positional,
-      weights: [...artifact.ranker.positional.weights],
-      bias: [...artifact.ranker.positional.bias],
-    },
-    bank: {
-      ...artifact.ranker.bank,
-      model_order: [...artifact.ranker.bank.model_order],
-      hellinger: {
-        ...artifact.ranker.bank.hellinger,
-        centroids: [...artifact.ranker.bank.hellinger.centroids],
-      },
-      ordered_blocks: {
-        ...source,
-        centroids: [...source.centroids],
-        environment_centroids: source.environment_centroids.map(rows => [...rows]),
-      },
-    },
-  }
-  const calibration = {
-    ...artifact.calibration,
-    binding: { ...artifact.calibration.binding, model_ids: [...artifact.calibration.binding.model_ids] },
-  }
-
-  for (const item of pending) {
-    const weight = fromBase64(item.lda_weight)
-    const flat = fromBase64(item.references)
-    if (item.environment_centroids.length !== ranker.bank.ordered_blocks.environment_centroids.length) {
-      throw new Error(`保留身份的环境向量数量不符：${item.id}`)
-    }
-    if (flat.length !== item.response_count * weight.length) {
-      throw new Error(`保留身份的参考向量数量不符：${item.id}`)
-    }
-    const references = []
-    for (let i = 0; i < item.response_count; i++) {
-      references.push(flat.slice(i * weight.length, (i + 1) * weight.length))
-    }
-    modelIds.push(item.id)
-    responseCounts.push(item.response_count)
-    ranker.references.push(references)
-    ranker.lda_weights.push(weight)
-    ranker.lda_bias.push(item.lda_bias)
-    ranker.bank.model_order.push(item.id)
-    ranker.bank.hellinger.centroids.push(fromBase64(item.hellinger_centroid))
-    ranker.bank.ordered_blocks.centroids.push(fromBase64(item.ordered_centroid))
-    ranker.positional.weights.push(fromBase64(item.positional_weight))
-    ranker.positional.bias.push(item.positional_bias)
-    item.environment_centroids.forEach((text, index) => {
-      ranker.bank.ordered_blocks.environment_centroids[index].push(fromBase64(text))
-    })
-    calibration.binding.model_ids.push(item.id)
-  }
-
-  const merged = {
-    ...artifact,
-    model_ids: modelIds,
-    response_counts: responseCounts,
-    ranker,
-    calibration,
-    retained_identities: [...(artifact.retained_identities ?? []), ...pending.map(item => item.id)],
-  }
-  return { artifact: merged, added: pending.map(item => item.id) }
 }
 
 const retained = await readRetained()
