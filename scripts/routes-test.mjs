@@ -132,6 +132,7 @@ const expectedMethods = {
   '/api/llm-detector/reference': ['GET'],
   '/api/llm-detector/models': ['GET'],
   '/api/llm-detector/bank': ['GET'],
+  '/api/llm-detector/bank/update': ['POST'],
   '/api/llm-detector/model': ['GET'],
   '/api/llm-detector/start': ['POST'],
   '/api/llm-detector/job': ['GET'],
@@ -201,7 +202,7 @@ for (const model of bank.models) {
 }
 
 // 3. 写操作缺少或错误令牌均应返回 403
-for (const writePath of ['/api/llm-detector/start', '/api/llm-detector/cancel', '/api/llm-detector/retry', '/api/llm-detector/proxy/apply', '/api/llm-detector/proxy/test', '/api/llm-detector/history/delete', '/api/llm-detector/history/clear']) {
+for (const writePath of ['/api/llm-detector/start', '/api/llm-detector/cancel', '/api/llm-detector/retry', '/api/llm-detector/proxy/apply', '/api/llm-detector/proxy/test', '/api/llm-detector/history/delete', '/api/llm-detector/history/clear', '/api/llm-detector/bank/update']) {
   const missing = await callRoute(writePath, { method: 'POST', body: '{}' })
   assert.equal(missing.status, 403, `${writePath} 缺少令牌应返回 403`)
   const wrong = await callRoute(writePath, {

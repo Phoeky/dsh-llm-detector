@@ -3,6 +3,20 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.4.0] - 2026-12-15
+
+### 新增
+
+- **从上游更新指纹库（`lib/bank-sync.js`、`lib/routes.js`、`client.js`）**：检测页“开始检测”按钮右侧新增“更新指纹库”按钮，模型指纹库页签也有“从上游更新指纹库”按钮，调用新增的认证路由 `POST /api/llm-detector/bank/update` 在线同步上游 [lm-detector](https://github.com/Ikaleio/lm-detector) 参考库。先请求 `https://lm.ikale.io/data/` 的 `bundle.json`，失败时回退国内镜像 `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`；按清单下载 zstd 分块的冻结检测器，校验分块大小、解压后的 SHA-256 与“模型清单 ↔ 检测器”绑定后才写入。上游版本不高于本地时不降级，任何下载或校验失败都保留原参考库。
+- **无需发版即可换库（`lib/data.js`）**：同步结果写入 `<DSH_HOME>/llm-detector/bank/`（`detector.bin`、`models.json`、`retained.json`、`meta.json`），加载时优先使用同步目录并沿用文件元信息热重载，无需重启 DSH；指纹库页显示来源（内置 / 同步时间）。
+- **保留身份随同步延续（`lib/bank-merge.js`）**：把旧检测器中上游已移除的身份先归档进 `retained.json`，再合并回新检测器，此前能识别的模型继续参与排名；`scripts/build-data.mjs` 与 `scripts/retain.mjs` 改为共用同一份合并/归档实现。
+- **同步出站代理（`lib/proxy.js`）**：同步等插件自身的请求默认走系统代理（如已设置），没有系统代理或处于手动代理模式时按配置处理；不改变模型请求所用的全局代理状态。
+
+### 测试
+
+- 新增 `scripts/bank-sync-test.mjs`：用本地 HTTP 服务模拟上游分块数据包，覆盖下载校验、保留身份归档与合并、热加载、已是最新判断、SHA-256 失败不落盘与旧版本不降级。
+- `scripts/routes-test.mjs` 增加 `/bank/update` 路由注册与鉴权断言；全部离线回归（`smoke`、`retry-test`、`retry-live-test`、`history-test`、`routes-test`、`data-reload-test`、`throughput-test`、`bank-sync-test`）重跑通过。
+
 ## [1.3.5] - 2026-12-14
 
 ### 数据
