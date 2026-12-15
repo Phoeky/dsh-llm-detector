@@ -313,7 +313,11 @@ const filtered = createMockContext({
     { id: 'broken', name: 'Broken' },
   ],
   modelsByProvider: {
-    'has-models': [{ id: 'model-a', name: 'Model A' }],
+    'has-models': [
+      { id: 'model-a', name: '  Custom Model A  ' },
+      { id: 'model-b', name: '   ' },
+      { id: 'model-c' },
+    ],
     'no-models': [],
     broken: new Error('模型目录不可用'),
   },
@@ -326,6 +330,13 @@ assert.deepEqual(
   '模型目录为空或读取失败的渠道不应出现在渠道选择器里',
 )
 assert.equal(filteredBoot.default, null)
+
+const listedModels = await (await callRouteOn(filtered.routes, '/api/llm-detector/models?provider=has-models')).json()
+assert.deepEqual(listedModels.models, [
+  { provider: 'has-models', id: 'model-a', name: 'Custom Model A' },
+  { provider: 'has-models', id: 'model-b', name: 'model-b' },
+  { provider: 'has-models', id: 'model-c', name: 'model-c' },
+], '模型列表应保留自定义名称，缺省或空白时回退为模型 ID')
 
 // 显式点名某个渠道时照旧回答，方便排查它到底有没有模型
 const explicitEmpty = await (await callRouteOn(filtered.routes, '/api/llm-detector/models?provider=no-models')).json()

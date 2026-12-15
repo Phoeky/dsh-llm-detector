@@ -3,6 +3,16 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.4.1] - 2026-12-15
+
+### 变更与修复
+
+- **模型下拉框优先显示自定义名称（`client.js`、`lib/runner.js`）**：模型选择器在 DSH 配置了自定义模型名称 `name` 且与原始模型 ID 不同时，优先显示为 `自定义名称 (原始 ID)`（与渠道选择器风格一致），并在悬停提示中显示完整标签；未配置自定义名称或名称与 ID 相同时仍显示原始 ID。后端模型列表对缺省或空白的 `name` 自动回退为模型 ID。（[#1](https://github.com/Phoeky/dsh-llm-detector/issues/1)）
+
+### 测试
+
+- `scripts/routes-test.mjs` 增加模型列表自定义名称保留与空白/缺省回退断言；全部离线回归重跑通过。
+
 ## [1.4.0] - 2026-12-15
 
 ### 新增
