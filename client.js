@@ -483,6 +483,13 @@ window.__ModuleLoader__.load({
 
       const rateText = rate => Number.isFinite(rate) ? `${rate.toFixed(2)} tok/s` : t('throughputMissing')
 
+      const formatModelLabel = (item) => {
+        const id = typeof item?.id === 'string' ? item.id : ''
+        const name = typeof item?.name === 'string' ? item.name.trim() : ''
+        if (!name || name === id) return id
+        return `${name} (${id})`
+      }
+
       function SampleCard({ sample, onRetry, retryDisabled }) {
         const stateKey = {
           queued: 'stateQueued',
@@ -1088,8 +1095,12 @@ window.__ModuleLoader__.load({
                       id: 'dfp-model',
                       value: model,
                       disabled: running || pendingAction || modelsLoading || !models.length,
+                      title: (() => {
+                        const selected = models.find(item => item.id === model)
+                        return selected ? formatModelLabel(selected) : ''
+                      })(),
                       onChange: event => setModel(event.target.value),
-                    }, models.map(item => h('option', { key: item.id, value: item.id }, item.id)))),
+                    }, models.map(item => h('option', { key: item.id, value: item.id }, formatModelLabel(item))))),
                   h('div', { className: 'dfp-field' },
                     h('label', { htmlFor: 'dfp-rounds' }, t('rounds')),
                     h('select', { id: 'dfp-rounds', value: rounds, disabled: running || pendingAction, onChange: event => setRounds(Number(event.target.value)) },
