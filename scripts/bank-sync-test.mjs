@@ -1,6 +1,6 @@
 /**
  * 离线同步测试：用本地 HTTP 服务模拟上游 lm-detector 的分块数据包，验证
- * 从上游更新指纹库的下载校验、保留身份合并、热加载、已是最新判断、
+ * 从上游更新指纹库的下载校验、与上游逐字节/逐模型一致、热加载、已是最新判断、
  * 校验失败不落盘与旧版本不降级。
  *
  * 用法：node scripts/bank-sync-test.mjs
@@ -8,21 +8,18 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { constants, zstdCompressSync } from 'node:zlib'
 import { encodeDetector } from '../lib/codec.js'
 import { supportsDetector } from '../lib/detector.js'
 import { clearDataCache, loadData } from '../lib/data.js'
-import { archiveIdentities, emptyRetained } from '../lib/bank-merge.js'
 import { syncBank } from '../lib/bank-sync.js'
 
 const tempRoot = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-bank-sync-'))
 const dataDir = join(tempRoot, 'synced')
-const bundledDir = join(tempRoot, 'bundled')
 await mkdir(dataDir, { recursive: true })
-await mkdir(bundledDir, { recursive: true })
 
 const metaFor = (id, count = 2) => ({
   id,
@@ -62,9 +59,11 @@ function makeArtifact(models, builtAt, tau = 5.5) {
 }
 
 const versions = {}
+const published = {}
 function publish(version, artifact, { corruptSha = false } = {}) {
   const bytes = Buffer.from(encodeDetector(artifact))
   const sha256 = createHash('sha256').update(bytes).digest('hex')
+  published[version] = { bytes, sha256, artifact }
   const compressed = zstdCompressSync(bytes, { params: { [constants.ZSTD_c_compressionLevel]: 3 } })
   const chunkSize = 128
   const parts = []
@@ -108,7 +107,6 @@ const origin = `http://127.0.0.1:${server.address().port}`
 
 const callSync = (version, extra = {}) => syncBank({
   dataDir,
-  bundledDir,
   sources: [{ id: version, label: version, base: `${origin}/${version}/` }],
   fetchImpl: fetch,
   proxyUrl: '',
@@ -116,7 +114,7 @@ const callSync = (version, extra = {}) => syncBank({
 })
 
 try {
-  // 旧的本地参考库：up-a 与之后会被上游移除的 removed-x。
+  // 旧的本地参考库：up-a 与之后会被上游移除的 removed-x；另有一个旧版遗留的 retained.json。
   const oldModels = [metaFor('up-a'), metaFor('removed-x')]
   const oldArtifact = makeArtifact(oldModels, '2026-12-01T00:00:00.000Z')
   await writeFile(join(dataDir, 'detector.bin'), encodeDetector(oldArtifact))
@@ -126,67 +124,72 @@ try {
     bank_schema: 'robust-number-fingerprint-bank',
     models: oldModels,
   }, null, 2) + '\n')
+  await writeFile(join(dataDir, 'retained.json'), '{"legacy":true}\n')
 
-  // 随插件内置的保留身份存档：old-retained。
-  const retainedArtifact = makeArtifact([metaFor('old-retained')], '2026-11-01T00:00:00.000Z')
-  const retainedDoc = archiveIdentities(emptyRetained(), retainedArtifact, [metaFor('old-retained')], []).doc
-  await writeFile(join(bundledDir, 'retained.json'), JSON.stringify(retainedDoc, null, 2) + '\n')
-
-  // v1：up-a、up-b；removed-x 被上游移除，应归档并继续保留。
+  // v1：上游为 up-a、up-b；本地多出来的 removed-x 不再保留，应与上游完全一致。
   const v1Models = [metaFor('up-a'), metaFor('up-b')]
   publish('v1', makeArtifact(v1Models, '2026-12-10T00:00:00.000Z'))
   const first = await callSync('v1')
   assert.equal(first.updated, true)
   assert.equal(first.up_to_date, false)
   assert.equal(first.source, 'v1')
-  assert.deepEqual(first.archived, ['removed-x'])
-  assert.equal(first.models, 4)
+  assert.equal(first.models, 2)
   assert.equal(first.upstream_models, 2)
-  assert.deepEqual(first.retained, ['old-retained', 'removed-x'])
+  assert.equal('retained' in first, false)
+  assert.equal('archived' in first, false)
 
+  const detectorV1 = await readFile(join(dataDir, 'detector.bin'))
+  assert.deepEqual(detectorV1, published.v1.bytes, '写入的检测器必须与上游发布字节完全一致')
   const loaded = await loadData({ dir: dataDir })
-  assert.deepEqual(loaded.models.map(model => model.id), ['up-a', 'up-b', 'old-retained', 'removed-x'])
-  assert.equal(loaded.detector.model_ids.length, 4)
-  assert.equal(loaded.detector.ranker.references.length, 4)
-  assert.equal(loaded.detector.ranker.lda_weights.length, 4)
+  assert.deepEqual(loaded.models, v1Models, '模型清单必须与上游清单一致（顺序、名称、回答数）')
+  assert.deepEqual(loaded.detector.model_ids, ['up-a', 'up-b'])
   assert.equal(supportsDetector(loaded.models, loaded.detector), true)
-  assert.ok(loaded.builtAt)
-  const retainedAfter = JSON.parse(await readFile(join(dataDir, 'retained.json'), 'utf8'))
-  assert.deepEqual(retainedAfter.identities.map(item => item.id).sort(), ['old-retained', 'removed-x'])
+  assert.equal(loaded.builtAt, '2026-12-10T00:00:00.000Z')
+  const modelsDoc = JSON.parse(await readFile(join(dataDir, 'models.json'), 'utf8'))
+  assert.deepEqual(modelsDoc, {
+    schema: 'dsh-llm-detector-models-v1',
+    bank_built_at: '2026-12-10T00:00:00.000Z',
+    bank_schema: 'robust-number-fingerprint-bank',
+    models: v1Models,
+  })
   const meta = JSON.parse(await readFile(join(dataDir, 'meta.json'), 'utf8'))
   assert.equal(meta.source, 'v1')
   assert.equal(meta.upstream_built_at, '2026-12-10T00:00:00.000Z')
-  assert.deepEqual(meta.archived, ['removed-x'])
+  assert.equal(meta.upstream_sha256, published.v1.sha256)
+  assert.equal(meta.models, 2)
+  assert.equal(meta.upstream_models, 2)
+  assert.equal('retained' in meta, false)
+  await assert.rejects(stat(join(dataDir, 'retained.json')), { code: 'ENOENT' }, '旧版保留身份存档应被清理')
 
   // 再同步同一版本：按清单判断已是最新，不重写文件。
   const before = await readFile(join(dataDir, 'meta.json'), 'utf8')
   const second = await callSync('v1')
   assert.equal(second.updated, false)
   assert.equal(second.up_to_date, true)
-  assert.equal(second.models, 4)
+  assert.equal(second.models, 2)
   assert.equal(await readFile(join(dataDir, 'meta.json'), 'utf8'), before, '已是最新时不应改写本地文件')
 
-  // v2 新增 up-c：两个保留身份继续留在库里。
+  // v2 新增 up-c：本地直接变为上游的三个模型。
   const v2Models = [metaFor('up-a'), metaFor('up-b'), metaFor('up-c')]
   publish('v2', makeArtifact(v2Models, '2026-12-15T00:00:00.000Z'))
   const third = await callSync('v2')
   assert.equal(third.updated, true)
-  assert.equal(third.models, 5)
+  assert.equal(third.models, 3)
   assert.equal(third.upstream_models, 3)
-  assert.deepEqual(third.retained.sort(), ['old-retained', 'removed-x'])
-  assert.deepEqual(third.archived, [])
   clearDataCache()
   const loadedV2 = await loadData({ dir: dataDir })
-  assert.deepEqual(loadedV2.models.map(model => model.id), ['up-a', 'up-b', 'up-c', 'old-retained', 'removed-x'])
+  assert.deepEqual(loadedV2.models, v2Models)
   assert.equal(loadedV2.builtAt, '2026-12-15T00:00:00.000Z')
+  assert.deepEqual(await readFile(join(dataDir, 'detector.bin')), published.v2.bytes)
 
-  // 校验失败：拒绝落盘，本地仍是 v2。
+  // 校验失败：拒绝落盘，本地仍是 v2 的原始数据。
   publish('corrupt', makeArtifact([metaFor('up-a')], '2026-12-16T00:00:00.000Z'), { corruptSha: true })
   await assert.rejects(() => callSync('corrupt'), /SHA-256|校验/)
   clearDataCache()
   const afterCorrupt = await loadData({ dir: dataDir })
   assert.equal(afterCorrupt.builtAt, '2026-12-15T00:00:00.000Z')
-  assert.equal(afterCorrupt.models.length, 5)
+  assert.equal(afterCorrupt.models.length, 3)
+  assert.deepEqual(await readFile(join(dataDir, 'detector.bin')), published.v2.bytes)
 
   // 上游镜像落后于本地：不降级，返回已是最新并说明。
   const older = await callSync('v1')
@@ -197,6 +200,8 @@ try {
   clearDataCache()
   const afterOlder = await loadData({ dir: dataDir })
   assert.equal(afterOlder.builtAt, '2026-12-15T00:00:00.000Z')
+  assert.deepEqual(afterOlder.models, v2Models)
+  assert.deepEqual(await readFile(join(dataDir, 'detector.bin')), published.v2.bytes)
 
   console.log('BANK SYNC TEST PASS')
 } finally {

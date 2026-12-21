@@ -15,6 +15,7 @@ window.__ModuleLoader__.load({
         provider: '渠道',
         model: '模型',
         detectTab: '检测',
+        historyTab: '检测历史',
         bankTab: '模型指纹库',
         bankLoading: '正在加载模型指纹库…',
         bankEmpty: '指纹库没有模型。',
@@ -35,8 +36,6 @@ window.__ModuleLoader__.load({
         bankUpdateDone: '已从上游更新指纹库：{n} 个模型，构建于 {date}。',
         bankUpdateCurrent: '指纹库已是最新（构建于 {date}）。',
         bankUpdateFailed: '更新指纹库失败：{error}',
-        bankRetained: '包含 {n} 个保留的已退役模型。',
-        bankArchived: '新归档 {n} 个本地保留身份。',
         bankSourceBundled: '来源：随插件内置',
         bankSourceSynced: '来源：{date} 从上游同步',
         referenceSummary: '参考库：{n} 个模型 · {date}',
@@ -117,7 +116,7 @@ window.__ModuleLoader__.load({
         phasePreparing: '准备中',
         phaseScoring: '评分中',
         roundOf: '第 {n}/{total} 轮',
-        starRepo: '在 GitHub 上点个 ⭐',
+        starRepo: '去 GitHub 点 ⭐',
         network: '出站网络',
         networkDirect: '直连（默认）',
         networkSystem: '系统代理',
@@ -133,7 +132,6 @@ window.__ModuleLoader__.load({
         proxyTestFail: '连接失败：{error}',
         proxyNote: '代理作用于 DSH 进程内所有出站模型请求，切换后立即生效；选择会保存，下次启动沿用。',
         history: '检测历史',
-        historyCount: '历史 ({n})',
         historyEmpty: '暂无检测历史记录。完成一次检测后会自动保存在本机。',
         historySearch: '按渠道、模型或预测结果筛选…',
         historyNoMatch: '没有匹配的历史记录。',
@@ -161,6 +159,7 @@ window.__ModuleLoader__.load({
         provider: 'Provider',
         model: 'Model',
         detectTab: 'Detection',
+        historyTab: 'History',
         bankTab: 'Model fingerprint bank',
         bankLoading: 'Loading the model fingerprint bank…',
         bankEmpty: 'The fingerprint bank contains no models.',
@@ -181,8 +180,6 @@ window.__ModuleLoader__.load({
         bankUpdateDone: 'Fingerprint bank updated from upstream: {n} models, built {date}.',
         bankUpdateCurrent: 'Fingerprint bank is up to date (built {date}).',
         bankUpdateFailed: 'Could not update the fingerprint bank: {error}',
-        bankRetained: 'Includes {n} retained retired models.',
-        bankArchived: 'Archived {n} local retained identities.',
         bankSourceBundled: 'Source: bundled with the plugin',
         bankSourceSynced: 'Source: synced from upstream on {date}',
         referenceSummary: 'Reference bank: {n} models · {date}',
@@ -263,7 +260,7 @@ window.__ModuleLoader__.load({
         phasePreparing: 'Preparing',
         phaseScoring: 'Scoring',
         roundOf: 'Round {n}/{total}',
-        starRepo: 'Star on GitHub',
+        starRepo: 'Star on GitHub ⭐',
         network: 'Outbound network',
         networkDirect: 'Direct (default)',
         networkSystem: 'System proxy',
@@ -279,7 +276,6 @@ window.__ModuleLoader__.load({
         proxyTestFail: 'Failed: {error}',
         proxyNote: 'Applies to every outbound model request in the DSH process and takes effect immediately; the choice is saved for next start.',
         history: 'History',
-        historyCount: 'History ({n})',
         historyEmpty: 'No detection history yet. Completed runs are saved locally.',
         historySearch: 'Filter by provider, model, or candidate…',
         historyNoMatch: 'No matching history entries.',
@@ -320,101 +316,124 @@ window.__ModuleLoader__.load({
     }
 
     const css = `
-.dfp-root{height:100%;overflow:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);padding:24px 28px 40px;box-sizing:border-box}
-.dfp-inner{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-.dfp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.dfp-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.dfp-star{text-decoration:none;white-space:nowrap}
-.dfp-title{margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
-.dfp-sub{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--dsw-alias-label-secondary);max-width:620px}
-.dfp-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:16px}
-.dfp-form{display:grid;grid-template-columns:1.2fr 1.4fr 88px 88px 1fr;gap:12px}
-.dfp-field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.dfp-field label{font-size:12px;color:var(--dsw-alias-label-secondary)}
-.dfp-field select,.dfp-field input{width:100%;box-sizing:border-box;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:8px 10px;font-size:13px;outline:none}
-.dfp-field select:focus,.dfp-field input:focus{border-color:var(--dsw-alias-brand-primary)}
-.dfp-actions{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.dfp-btn{border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border-radius:8px;padding:8px 16px;font-size:13px;cursor:pointer}
-.dfp-btn:hover:not(:disabled){border-color:var(--dsw-alias-brand-primary)}
-.dfp-btn:focus-visible,.dfp-field select:focus-visible,.dfp-details summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dfp-root{height:100%;overflow:auto;background-color:var(--dsw-alias-bg-base);background-image:radial-gradient(1100px 360px at 50% -140px,color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent),transparent 70%);color:var(--dsw-alias-label-primary);padding:24px 28px 48px;box-sizing:border-box}
+.dfp-inner{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.dfp-head{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 24px;border-radius:18px;background-color:var(--dsw-alias-bg-layer-1);background-image:linear-gradient(135deg,var(--dsw-alias-bg-layer-1) 0%,var(--dsw-alias-bg-layer-2) 100%);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 36px -30px rgba(0,0,0,.45)}
+.dfp-head::after{content:"";position:absolute;right:-70px;top:-110px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,transparent) 0%,transparent 68%);pointer-events:none}
+.dfp-head>*{position:relative;z-index:1}
+.dfp-brand{display:flex;align-items:center;gap:14px;min-width:0}
+.dfp-logo{flex-shrink:0;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,0) 60%);color:var(--dsw-alias-bg-base);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--dsw-alias-brand-primary) 90%,transparent)}
+.dfp-title-group{min-width:0}
+.dfp-title{margin:0;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.dfp-sub{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--dsw-alias-label-secondary);max-width:640px}
+.dfp-head-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.dfp-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.dfp-form{display:grid;grid-template-columns:1.2fr 1.4fr 88px 88px 1fr;gap:14px}
+.dfp-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.dfp-field label{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
+.dfp-field select,.dfp-field input{width:100%;box-sizing:border-box;height:38px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:0 12px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+.dfp-field select:hover:not(:disabled),.dfp-field input:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-border-l1))}
+.dfp-field select:focus,.dfp-field input:focus{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
+.dfp-field select:disabled{opacity:.55;cursor:not-allowed}
+.dfp-actions{display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.dfp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border-radius:10px;padding:8px 16px;font-size:13px;font-weight:500;font-family:inherit;line-height:1.2;cursor:pointer;text-decoration:none;white-space:nowrap;transition:border-color .15s ease,background .15s ease,color .15s ease,transform .15s ease,box-shadow .15s ease}
+.dfp-btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,var(--dsw-alias-bg-layer-2))}
+.dfp-btn:active:not(:disabled){transform:translateY(1px)}
+.dfp-btn:focus-visible,.dfp-field select:focus-visible,.dfp-details summary:focus-visible,.dfp-tab:focus-visible,.dfp-history-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dfp-btn:disabled{opacity:.5;cursor:default}
-.dfp-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-weight:600}
-.dfp-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-.dfp-note{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);margin:0}
-.dfp-usage-list{margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:var(--dsw-alias-label-secondary)}
+.dfp-primary{background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%);border-color:transparent;color:var(--dsw-alias-bg-base);font-weight:650;padding:9px 22px;min-height:40px;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--dsw-alias-brand-primary) 90%,transparent)}
+.dfp-primary:hover:not(:disabled){background-color:var(--dsw-alias-brand-primary);border-color:transparent;filter:brightness(1.06);box-shadow:0 12px 24px -12px color-mix(in srgb,var(--dsw-alias-brand-primary) 95%,transparent);transform:translateY(-1px)}
+.dfp-primary:active:not(:disabled){transform:translateY(0)}
+.dfp-btn.dfp-star{background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%);border-color:transparent;color:var(--dsw-alias-bg-base);font-weight:650;border-radius:999px;padding:8px 16px;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--dsw-alias-brand-primary) 90%,transparent)}
+.dfp-btn.dfp-star:hover{background-color:var(--dsw-alias-brand-primary);border-color:transparent;filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 10px 22px -10px color-mix(in srgb,var(--dsw-alias-brand-primary) 95%,transparent)}
+.dfp-check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none}
+.dfp-check input{accent-color:var(--dsw-alias-brand-primary);cursor:pointer}
+.dfp-note{font-size:12px;line-height:1.65;color:var(--dsw-alias-label-secondary);margin:0}
+.dfp-usage-list{margin:0;padding-left:18px;font-size:13px;line-height:1.85;color:var(--dsw-alias-label-secondary)}
 .dfp-chat-example{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
-.dfp-chat-example code{flex:1;min-width:220px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--dsw-alias-label-primary);white-space:normal}
+.dfp-chat-example code{flex:1;min-width:220px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--dsw-alias-label-primary);white-space:normal}
 .dfp-how{margin-top:0;font-size:13px;color:var(--dsw-alias-label-secondary)}
 .dfp-how>summary{cursor:pointer;font-weight:600;color:var(--dsw-alias-label-primary)}
 .dfp-how[open]>summary{margin-bottom:10px}
 .dfp-how summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dfp-error{color:var(--dsw-alias-state-error-primary);font-size:13px;white-space:pre-wrap}
-.dfp-result-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.dfp-prediction{font-size:22px;font-weight:650}
-.dfp-prob{font-size:20px;font-weight:600;color:var(--dsw-alias-brand-primary)}
-.dfp-meta{font-size:12px;color:var(--dsw-alias-label-secondary)}
-.dfp-bar{height:4px;background:var(--dsw-alias-bg-layer-2);border-radius:2px;overflow:hidden;margin-top:10px}
-.dfp-bar>span{display:block;height:100%;background:var(--dsw-alias-brand-primary)}
-.dfp-round{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;overflow:hidden;background:var(--dsw-alias-bg-layer-1)}
-.dfp-round-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);flex-wrap:wrap}
-.dfp-round-title{font-size:14px;font-weight:600}
-.dfp-samples{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px}
-.dfp-sample{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px;background:var(--dsw-alias-bg-layer-2);min-width:0}
-.dfp-sample-state{font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.dfp-result-area{display:flex;flex-direction:column;gap:16px}
+.dfp-result-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.dfp-prediction{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.dfp-prob{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:16px;font-weight:650;line-height:1.4;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);font-variant-numeric:tabular-nums}
+.dfp-meta{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.6}
+.dfp-bar{height:6px;background:color-mix(in srgb,var(--dsw-alias-border-l1) 55%,var(--dsw-alias-bg-layer-2));border-radius:999px;overflow:hidden;margin-top:10px}
+.dfp-bar>span{display:block;height:100%;border-radius:inherit;background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.28));transition:width .3s ease}
+.dfp-round{border:1px solid var(--dsw-alias-border-l1);border-radius:16px;overflow:hidden;background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.dfp-round-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--dsw-alias-border-l1);flex-wrap:wrap;background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-layer-2) 60%,transparent),transparent)}
+.dfp-round-title{font-size:14px;font-weight:650}
+.dfp-samples{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 18px}
+.dfp-sample{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-layer-2);min-width:0;transition:border-color .15s ease}
+.dfp-sample:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 35%,var(--dsw-alias-border-l1))}
+.dfp-sample-state{font-size:12px;font-weight:650;display:flex;justify-content:space-between;gap:8px}
 .dfp-sample-count{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:6px}
 .dfp-sample-error{font-size:12px;color:var(--dsw-alias-state-error-primary);margin-top:6px;white-space:pre-wrap;word-break:break-word}
 .dfp-sample-text{font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto;margin-top:8px}
 .dfp-ok{color:var(--dsw-alias-state-success-primary)}
 .dfp-warn{color:var(--dsw-alias-state-warn-primary)}
 .dfp-bad{color:var(--dsw-alias-state-error-primary)}
-.dfp-candidates{padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
+.dfp-candidates{padding:0 18px 18px;display:flex;flex-direction:column;gap:10px}
 .dfp-candidate{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;font-size:13px}
 .dfp-candidate-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dfp-candidate-prob{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}
-.dfp-candidate .dfp-bar{grid-column:1/-1;margin-top:0}
-.dfp-section-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px}
-.dfp-details{border-top:1px solid var(--dsw-alias-border-l1);padding:12px 16px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-.dfp-details summary{cursor:pointer}
-.dfp-empty{padding:32px 16px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:13px}
+.dfp-candidate .dfp-bar{grid-column:1/-1;margin-top:0;height:4px}
+.dfp-section-title{font-size:11px;font-weight:700;color:var(--dsw-alias-label-secondary);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.dfp-details{border-top:1px solid var(--dsw-alias-border-l1);padding:12px 18px;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dfp-details summary{cursor:pointer;font-weight:600;color:var(--dsw-alias-label-primary)}
+.dfp-empty{padding:36px 16px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.6}
 .dfp-spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;animation:dfp-spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes dfp-spin{to{transform:rotate(360deg)}}
-.dfp-history-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:var(--dsw-alias-brand-primary)}
+.dfp-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:14px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);width:fit-content;max-width:100%;box-sizing:border-box;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+.dfp-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);padding:8px 16px;border-radius:10px;font-size:13px;font-weight:500;font-family:inherit;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.dfp-tab:hover:not([aria-pressed=true]){color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent)}
+.dfp-tab[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1px var(--dsw-alias-border-l1)}
+.dfp-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);box-sizing:border-box}
+.dfp-tab[aria-pressed=true] .dfp-tab-count{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
+.dfp-history-card{border-top:3px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 75%,var(--dsw-alias-border-l1))}
+.dfp-history-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-border-l1));background-color:var(--dsw-alias-bg-layer-1);background-image:linear-gradient(135deg,var(--dsw-alias-bg-layer-1),color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-layer-1)))}
 .dfp-history-banner-info{display:flex;flex-direction:column;gap:4px;min-width:0}
-.dfp-history-banner-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dfp-history-banner-title{font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dfp-history-banner-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dfp-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.dfp-history-title{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dfp-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.dfp-history-title{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .dfp-history-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dfp-history-search{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px 10px;font-size:12px;width:210px;max-width:100%;outline:none;box-sizing:border-box}
-.dfp-history-search:focus{border-color:var(--dsw-alias-brand-primary)}
-.dfp-history-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;padding-right:2px}
-.dfp-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;text-align:left;width:100%;box-sizing:border-box;color:inherit;transition:border-color .15s ease}
-.dfp-tabs{display:flex;flex-wrap:wrap;gap:8px}
-.dfp-tabs button[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);font-weight:600}
-.dfp-bank-group{margin-top:18px}
-.dfp-bank-group .dfp-section-title{text-transform:none;letter-spacing:0}
-.dfp-bank-list{padding:0;margin:0;list-style:none}
-.dfp-bank-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--dsw-alias-border-l1);font-size:13px;overflow-wrap:anywhere}
-.dfp-tested-target{font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.dfp-history-item:hover{border-color:var(--dsw-alias-brand-primary)}
-.dfp-history-item.active{border-color:var(--dsw-alias-brand-primary);box-shadow:inset 3px 0 0 var(--dsw-alias-brand-primary)}
-.dfp-history-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.dfp-history-search{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:8px 12px;font-size:12.5px;font-family:inherit;width:230px;max-width:100%;outline:none;box-sizing:border-box;transition:border-color .15s ease,box-shadow .15s ease}
+.dfp-history-search:focus{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
+.dfp-history-list{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto;padding:2px}
+.dfp-history-item{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;text-align:left;width:100%;box-sizing:border-box;color:inherit;transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease,background .15s ease}
+.dfp-history-item:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));transform:translateY(-1px);box-shadow:0 8px 18px -14px rgba(0,0,0,.45)}
+.dfp-history-item.active{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-layer-2));box-shadow:inset 3px 0 0 var(--dsw-alias-brand-primary)}
+.dfp-history-main{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
 .dfp-history-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.dfp-history-target{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.dfp-history-target{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .dfp-history-meta{font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dfp-history-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .dfp-history-result{text-align:right;display:flex;flex-direction:column;gap:2px;min-width:0}
-.dfp-history-pred{font-size:13px;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dfp-history-prob{font-size:12px;color:var(--dsw-alias-brand-primary);font-variant-numeric:tabular-nums;font-weight:600}
-.dfp-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:11px;line-height:1.5;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);white-space:nowrap}
-.dfp-tag-ok{color:var(--dsw-alias-state-success-primary)}
-.dfp-tag-warn{color:var(--dsw-alias-state-warn-primary)}
-.dfp-tag-bad{color:var(--dsw-alias-state-error-primary)}
-.dfp-btn-sm{padding:5px 10px;font-size:12px}
-.dfp-btn-danger:hover:not(:disabled){border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
-@media (max-width:760px){.dfp-form{grid-template-columns:1fr 1fr}.dfp-samples{grid-template-columns:1fr}.dfp-root{padding:16px}.dfp-head-actions{flex-wrap:wrap}.dfp-history-item{flex-direction:column;align-items:stretch}.dfp-history-right{justify-content:space-between}.dfp-history-result{text-align:left}.dfp-history-search{width:100%}}
-@media (max-width:480px){.dfp-form{grid-template-columns:1fr}.dfp-head{flex-direction:column}}
-@media (prefers-reduced-motion:reduce){.dfp-spinner{animation:none}}
+.dfp-history-pred{font-size:13px;font-weight:650;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfp-history-prob{font-size:12px;color:var(--dsw-alias-brand-primary);font-variant-numeric:tabular-nums;font-weight:650}
+.dfp-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;line-height:1.5;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);white-space:nowrap}
+.dfp-tag-ok{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent)}
+.dfp-tag-warn{color:var(--dsw-alias-state-warn-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent)}
+.dfp-tag-bad{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent)}
+.dfp-btn-sm{min-height:30px;padding:5px 12px;font-size:12px;border-radius:8px}
+.dfp-btn-danger:hover:not(:disabled){border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,var(--dsw-alias-bg-layer-2))}
+.dfp-bank-group{margin-top:20px}
+.dfp-bank-group .dfp-section-title{text-transform:none;letter-spacing:0;font-size:12px;margin-bottom:8px}
+.dfp-bank-list{padding:0;margin:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.dfp-bank-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);font-size:13px;overflow-wrap:anywhere}
+.dfp-bank-row strong{font-weight:600}
+.dfp-tested-target{font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.dfp-root::-webkit-scrollbar,.dfp-history-list::-webkit-scrollbar,.dfp-sample-text::-webkit-scrollbar{width:8px;height:8px}
+.dfp-root::-webkit-scrollbar-thumb,.dfp-history-list::-webkit-scrollbar-thumb,.dfp-sample-text::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 30%,transparent);border-radius:999px}
+.dfp-root::-webkit-scrollbar-thumb:hover,.dfp-history-list::-webkit-scrollbar-thumb:hover,.dfp-sample-text::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 48%,transparent)}
+@media (max-width:760px){.dfp-root{padding:16px}.dfp-inner{gap:14px}.dfp-head{flex-wrap:wrap;padding:18px}.dfp-form{grid-template-columns:1fr 1fr}.dfp-samples{grid-template-columns:1fr}.dfp-history-item{flex-direction:column;align-items:stretch}.dfp-history-right{justify-content:space-between}.dfp-history-result{text-align:left}.dfp-history-search{width:100%}}
+@media (max-width:520px){.dfp-form{grid-template-columns:1fr}.dfp-head{flex-direction:column;align-items:stretch}.dfp-head-actions{justify-content:space-between}.dfp-tabs{width:100%}.dfp-tab{flex:1;padding:8px 10px}}
+@media (prefers-reduced-motion:reduce){.dfp-spinner{animation:none}.dfp-btn,.dfp-tab,.dfp-star,.dfp-history-item,.dfp-bar>span{transition:none}.dfp-btn.dfp-star:hover,.dfp-history-item:hover,.dfp-primary:hover:not(:disabled){transform:none}}
 `
 
     const pct = (value) => {
@@ -466,8 +485,6 @@ window.__ModuleLoader__.load({
           return parts.join(' ')
         }
         const parts = [t('bankUpdateDone', { n: result.models, date })]
-        if (result.retained?.length) parts.push(t('bankRetained', { n: result.retained.length }))
-        if (result.archived?.length) parts.push(t('bankArchived', { n: result.archived.length }))
         if (result.notes?.length) parts.push(...result.notes)
         return parts.join(' ')
       }
@@ -581,7 +598,7 @@ window.__ModuleLoader__.load({
               placeholder: t('bankSearch'), 'aria-label': t('bankSearch'),
               onChange: event => setBankQuery(event.target.value),
             }) : null,
-            bank || bankError ? h(React.Fragment, null,
+            bank || bankError ? h('div', { className: 'dfp-history-tools' },
               h('button', {
                 type: 'button', className: 'dfp-btn dfp-btn-sm', onClick: updateBank,
                 disabled: bankUpdating || bankLoading, title: t('bankUpdateHint'),
@@ -654,8 +671,8 @@ window.__ModuleLoader__.load({
         const copyTimer = React.useRef(null)
         const clearTimer = React.useRef(null)
         const pendingSelect = React.useRef(null)
-        const historySectionRef = React.useRef(null)
         const resultSectionRef = React.useRef(null)
+        const pendingHistoryScroll = React.useRef(false)
         const lastRefCheck = React.useRef(0)
         React.useEffect(() => () => {
           clearTimeout(copyTimer.current)
@@ -844,6 +861,14 @@ window.__ModuleLoader__.load({
         }, [provider, model])
 
         React.useEffect(() => { if (activeTab === 'bank' && !bank && !bankLoading) loadBank() }, [activeTab])
+        React.useEffect(() => {
+          if (activeTab === 'history') refreshHistory()
+        }, [activeTab, refreshHistory])
+        React.useEffect(() => {
+          if (activeTab !== 'history' || !viewedHistory || !pendingHistoryScroll.current) return
+          pendingHistoryScroll.current = false
+          resultSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+        }, [viewedHistory, activeTab])
         const running = job?.status === 'running' || job?.status === 'cancelling'
         const retrying = Boolean(job?.retry)
         const busy = running || retrying
@@ -915,8 +940,8 @@ window.__ModuleLoader__.load({
           setError('')
           try {
             const entry = await api(`/history/item?id=${encodeURIComponent(id)}`)
+            pendingHistoryScroll.current = true
             setViewedHistory(entry)
-            resultSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
           } catch (cause) {
             setError(cause.message)
           } finally {
@@ -1050,18 +1075,81 @@ window.__ModuleLoader__.load({
             ].join(' ').toLowerCase().includes(normalizedQuery))
           : historyItems
 
+        const renderRun = (withEmptyHint) => h(React.Fragment, null,
+          isViewingHistory ? h('div', { className: 'dfp-card dfp-history-banner', role: 'status' },
+            h('div', { className: 'dfp-history-banner-info' },
+              h('div', { className: 'dfp-history-banner-title' },
+                h('span', null, t('historyViewing')),
+                h('span', { className: 'dfp-tag' }, viewedHistory.source === 'tool' ? t('historySourceTool') : t('historySourcePanel')),
+                formatTime(viewedHistory.finished_at || viewedHistory.created_at)
+                  ? h('span', { className: 'dfp-meta' }, formatTime(viewedHistory.finished_at || viewedHistory.created_at))
+                  : null),
+              h('div', { className: 'dfp-meta' }, t('historyReadonlyNote'))),
+            h('div', { className: 'dfp-history-banner-actions' },
+              h('button', {
+                className: 'dfp-btn dfp-btn-sm',
+                disabled: running || pendingAction,
+                onClick: () => {
+                  reuseHistoryConfig(viewedHistory)
+                  setActiveTab('detect')
+                },
+              }, t('historyReuse')),
+              h('button', {
+                className: 'dfp-btn dfp-btn-sm',
+                onClick: () => setViewedHistory(null),
+              }, job ? t('historyBackLive') : t('historyClose')))) : null,
+          displayJob && displayJob.status !== 'running' && displayJob.status !== 'cancelling' && displayJob.status !== 'complete'
+            ? h('div', { className: 'dfp-card dfp-warn', role: 'status' },
+                `${displayJob.status === 'cancelled' ? t('cancelled') : t('statusError')} · ${t('incomplete')}${displayJob.error ? ` · ${displayJob.error}` : ''}`)
+            : null,
+          displayJob ? h('div', {
+            className: 'dfp-card',
+            ...(displayRunning ? { role: 'status', 'aria-live': 'polite', 'aria-busy': 'true' } : {}),
+          },
+            h('div', { className: 'dfp-tested-target' }, t('testedTarget', { provider: displayJob.provider || '—', model: displayJob.model || '—' })),
+            displayRunning
+              ? h('div', { className: 'dfp-meta' }, `${displayJob.status === 'cancelling' ? t('cancelling') : t('running')} · ${t('validRounds')} ${displayJob.summary?.valid_rounds ?? 0}`)
+              : h('div', { className: 'dfp-meta' }, t('runOutputRate', { rate: displayJob.retry ? t('ratePending') : rateText(displayJob.summary?.tokens_per_second) })),
+            !displayRunning && displayJob.summary?.valid_rounds ? h(React.Fragment, null,
+              h('div', { className: 'dfp-result-top' },
+                h('span', { className: 'dfp-prediction' }, displayJob.summary.top_candidate_name),
+                displayJob.summary.mean_probability ? h('span', { className: 'dfp-prob' }, pct(displayJob.summary.mean_probability)) : null),
+              h('div', { className: 'dfp-meta' }, `${t('topCandidate')} ${displayJob.summary.top_candidate_rounds}/${displayJob.summary.rounds} · ${t('validRounds')} ${displayJob.summary.valid_rounds}`),
+              h('div', { className: 'dfp-meta' }, displayJob.summary.mean_probability ? t('relativeConfidence') : t('scoreOnly')),
+              displayJob.summary.tied ? h('div', { className: 'dfp-meta dfp-warn' }, t('tied')) : null,
+              displayJob.summary.uncalibrated_rounds ? h('div', { className: 'dfp-meta' }, `${t('noConfidence')}: ${displayJob.summary.uncalibrated_rounds}`) : null) : null,
+            !displayRunning ? h('p', { className: 'dfp-note' }, t('throughputHint')) : null) : null,
+          unfinished ? h('section', { className: 'dfp-round', 'aria-busy': displayRunning ? 'true' : 'false' },
+            h('div', { className: 'dfp-round-head' },
+              h('div', { className: 'dfp-round-title' },
+                `${t('roundOf', { n: activeRound, total: displayJob?.options?.rounds ?? 1 })} · ${displayJob?.current?.phase === 'scoring' ? t('phaseScoring') : displayRunning ? t('roundInProgress') : t('incomplete')}`),
+              displayRunning ? h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }) : null),
+            h('div', { className: 'dfp-samples' }, displaySamples.map(sample => h(SampleCard, {
+              key: sample.id,
+              sample,
+              onRetry: canRetryDisplay ? (target) => retrySample(activeRound, target) : null,
+              retryDisabled: busy || pendingAction,
+            })))) : null,
+          (displayJob?.rounds ?? []).map(round => h(RoundView, {
+            key: round.index,
+            round,
+            onRetry: canRetryDisplay ? retrySample : null,
+            busy: busy || pendingAction,
+          })),
+          displayJob && !displayRunning && !displayJob.summary?.valid_rounds ? h('div', { className: 'dfp-card dfp-empty' }, displayJob.error || t('unscorable')) : null,
+          !displayJob && withEmptyHint && !loading ? h('div', { className: 'dfp-card dfp-empty' }, t('empty')) : null
+        )
+
         return h('div', { className: 'dfp-root', 'data-locale-tick': localeTick },
           h('style', null, css),
           h('div', { className: 'dfp-inner' },
-            h('div', { className: 'dfp-head' },
-              h('div', null,
-                h('h1', { className: 'dfp-title' }, t('title')),
-                h('p', { className: 'dfp-sub' }, t('subtitle'))),
+            h('header', { className: 'dfp-head' },
+              h('div', { className: 'dfp-brand' },
+                h('div', { className: 'dfp-logo', 'aria-hidden': 'true' }, h(Icon, { size: 24 })),
+                h('div', { className: 'dfp-title-group' },
+                  h('h1', { className: 'dfp-title' }, t('title')),
+                  h('p', { className: 'dfp-sub' }, t('subtitle')))),
               h('div', { className: 'dfp-head-actions' },
-                activeTab === 'detect' ? h('button', {
-                  className: 'dfp-btn',
-                  onClick: () => historySectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }),
-                }, t('historyCount', { n: historyTotal })) : null,
                 h('a', {
                   className: 'dfp-btn dfp-star',
                   href: 'https://github.com/Phoeky/dsh-llm-detector',
@@ -1071,14 +1159,16 @@ window.__ModuleLoader__.load({
                 }, t('starRepo')),
                 h('button', { className: 'dfp-btn', onClick: () => layout?.selectPanel?.(null) }, t('back')))),
             h('nav', { className: 'dfp-tabs', 'aria-label': t('title') },
-              ['detect', 'bank'].map(tab => h('button', {
-                key: tab, type: 'button', className: 'dfp-btn',
+              ['detect', 'history', 'bank'].map(tab => h('button', {
+                key: tab, type: 'button', className: 'dfp-tab',
                 'aria-pressed': activeTab === tab, onClick: () => setActiveTab(tab),
-              }, t(`${tab}Tab`)))),
+              }, t(`${tab}Tab`), tab === 'history' && historyTotal > 0
+                ? h('span', { className: 'dfp-tab-count' }, String(historyTotal))
+                : null))),
             activeTab === 'bank'
               ? h(BankView, { bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank, updateBank, bankUpdating, bankUpdate })
               : h(React.Fragment, null,
-            h('div', { className: 'dfp-card' },
+            activeTab === 'detect' ? h('div', { className: 'dfp-card' },
               loading ? h('div', { className: 'dfp-empty' }, t('loading')) : h(React.Fragment, null,
                 h('div', { className: 'dfp-form' },
                   h('div', { className: 'dfp-field' },
@@ -1150,7 +1240,8 @@ window.__ModuleLoader__.load({
                 !loading && provider && !modelsLoading && !models.length ? h('p', { className: 'dfp-note' }, t('noModels')) : null,
                 h('p', { className: 'dfp-note', style: { marginTop: '12px' } }, t('cost')),
                 reference ? h('p', { className: 'dfp-note' }, t('referenceSummary', { n: reference.models, date: formatDate(reference.built_at) }))
-                  : h('p', { className: 'dfp-note dfp-warn' }, `${t('referenceUnavailable')}${referenceError ? ` · ${referenceError}` : ''}`))),
+                  : h('p', { className: 'dfp-note dfp-warn' }, `${t('referenceUnavailable')}${referenceError ? ` · ${referenceError}` : ''}`))) : null,
+            activeTab === 'detect' ? h(React.Fragment, null,
             h('details', { className: 'dfp-card dfp-how' },
               h('summary', null, t('usageTitle')),
               h('ul', { className: 'dfp-usage-list' },
@@ -1164,69 +1255,9 @@ window.__ModuleLoader__.load({
               h('ul', { className: 'dfp-usage-list' },
                 h('li', null, t('how1')),
                 h('li', null, t('how2')),
-                h('li', null, t('how3')))),
+                h('li', null, t('how3'))))) : null,
             error ? h('div', { className: 'dfp-card dfp-error', role: 'alert' }, `${t('error')}: ${error}`) : null,
-            h('div', { ref: resultSectionRef, style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
-              isViewingHistory ? h('div', { className: 'dfp-card dfp-history-banner', role: 'status' },
-                h('div', { className: 'dfp-history-banner-info' },
-                  h('div', { className: 'dfp-history-banner-title' },
-                    h('span', null, t('historyViewing')),
-                    h('span', { className: 'dfp-tag' }, viewedHistory.source === 'tool' ? t('historySourceTool') : t('historySourcePanel')),
-                    formatTime(viewedHistory.finished_at || viewedHistory.created_at)
-                      ? h('span', { className: 'dfp-meta' }, formatTime(viewedHistory.finished_at || viewedHistory.created_at))
-                      : null),
-                  h('div', { className: 'dfp-meta' }, t('historyReadonlyNote'))),
-                h('div', { className: 'dfp-history-banner-actions' },
-                  h('button', {
-                    className: 'dfp-btn dfp-btn-sm',
-                    disabled: running || pendingAction,
-                    onClick: () => reuseHistoryConfig(viewedHistory),
-                  }, t('historyReuse')),
-                  h('button', {
-                    className: 'dfp-btn dfp-btn-sm',
-                    onClick: () => setViewedHistory(null),
-                  }, job ? t('historyBackLive') : t('historyClose')))) : null,
-              displayJob && displayJob.status !== 'running' && displayJob.status !== 'cancelling' && displayJob.status !== 'complete'
-                ? h('div', { className: 'dfp-card dfp-warn', role: 'status' },
-                    `${displayJob.status === 'cancelled' ? t('cancelled') : t('statusError')} · ${t('incomplete')}${displayJob.error ? ` · ${displayJob.error}` : ''}`)
-                : null,
-              displayJob ? h('div', {
-                className: 'dfp-card',
-                ...(displayRunning ? { role: 'status', 'aria-live': 'polite', 'aria-busy': 'true' } : {}),
-              },
-                h('div', { className: 'dfp-tested-target' }, t('testedTarget', { provider: displayJob.provider || '—', model: displayJob.model || '—' })),
-                displayRunning
-                  ? h('div', { className: 'dfp-meta' }, `${displayJob.status === 'cancelling' ? t('cancelling') : t('running')} · ${t('validRounds')} ${displayJob.summary?.valid_rounds ?? 0}`)
-                  : h('div', { className: 'dfp-meta' }, t('runOutputRate', { rate: displayJob.retry ? t('ratePending') : rateText(displayJob.summary?.tokens_per_second) })),
-                !displayRunning && displayJob.summary?.valid_rounds ? h(React.Fragment, null,
-                  h('div', { className: 'dfp-result-top' },
-                    h('span', { className: 'dfp-prediction' }, displayJob.summary.top_candidate_name),
-                    displayJob.summary.mean_probability ? h('span', { className: 'dfp-prob' }, pct(displayJob.summary.mean_probability)) : null),
-                  h('div', { className: 'dfp-meta' }, `${t('topCandidate')} ${displayJob.summary.top_candidate_rounds}/${displayJob.summary.rounds} · ${t('validRounds')} ${displayJob.summary.valid_rounds}`),
-                  h('div', { className: 'dfp-meta' }, displayJob.summary.mean_probability ? t('relativeConfidence') : t('scoreOnly')),
-                  displayJob.summary.tied ? h('div', { className: 'dfp-meta dfp-warn' }, t('tied')) : null,
-                  displayJob.summary.uncalibrated_rounds ? h('div', { className: 'dfp-meta' }, `${t('noConfidence')}: ${displayJob.summary.uncalibrated_rounds}`) : null) : null,
-                !displayRunning ? h('p', { className: 'dfp-note' }, t('throughputHint')) : null) : null,
-              unfinished ? h('section', { className: 'dfp-round', 'aria-busy': displayRunning ? 'true' : 'false' },
-                h('div', { className: 'dfp-round-head' },
-                  h('div', { className: 'dfp-round-title' },
-                    `${t('roundOf', { n: activeRound, total: displayJob?.options?.rounds ?? 1 })} · ${displayJob?.current?.phase === 'scoring' ? t('phaseScoring') : displayRunning ? t('roundInProgress') : t('incomplete')}`),
-                  displayRunning ? h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }) : null),
-                h('div', { className: 'dfp-samples' }, displaySamples.map(sample => h(SampleCard, {
-                  key: sample.id,
-                  sample,
-                  onRetry: canRetryDisplay ? (target) => retrySample(activeRound, target) : null,
-                  retryDisabled: busy || pendingAction,
-                })))) : null,
-              (displayJob?.rounds ?? []).map(round => h(RoundView, {
-                key: round.index,
-                round,
-                onRetry: canRetryDisplay ? retrySample : null,
-                busy: busy || pendingAction,
-              })),
-              displayJob && !displayRunning && !displayJob.summary?.valid_rounds ? h('div', { className: 'dfp-card dfp-empty' }, displayJob.error || t('unscorable')) : null,
-              !displayJob && !loading ? h('div', { className: 'dfp-card dfp-empty' }, t('empty')) : null),
-            h('section', { className: 'dfp-card', ref: historySectionRef, 'aria-label': t('history') },
+            activeTab === 'history' ? h('section', { className: 'dfp-card dfp-history-card', 'aria-label': t('history') },
               h('div', { className: 'dfp-history-head' },
                 h('h2', { className: 'dfp-history-title' },
                   h('span', null, t('history')),
@@ -1309,10 +1340,16 @@ window.__ModuleLoader__.load({
                             disabled: pendingAction,
                             onClick: (event) => deleteHistoryEntry(item.id, event),
                           }, t('historyDelete'))))
-                    }))),
-            h('p', { className: 'dfp-note' }, t('closedSet')),
-            // 前两条 notes（闭集、成本）已在页面上方说明，这里只保留本次检测特有的提示。
-            (displayJob?.notes ?? []).slice(2).map((note, index) => h('p', { className: 'dfp-note', key: index }, note)))))
+                    }))) : null,
+            activeTab === 'detect'
+              ? h('div', { ref: resultSectionRef, className: 'dfp-result-area' }, renderRun(true))
+              : isViewingHistory
+                ? h('div', { ref: resultSectionRef, className: 'dfp-result-area' }, renderRun(false))
+                : null,
+            activeTab === 'detect' ? h(React.Fragment, null,
+              h('p', { className: 'dfp-note' }, t('closedSet')),
+              // 前两条 notes（闭集、成本）已在页面上方说明，这里只保留本次检测特有的提示。
+              (displayJob?.notes ?? []).slice(2).map((note, index) => h('p', { className: 'dfp-note', key: index }, note))) : null)))
       }
 
       return { Icon, Panel }

@@ -7,7 +7,7 @@
 [![DSH plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-444444?style=flat-square)](#install)
 [![npm](https://img.shields.io/npm/v/dsh-llm-detector?style=flat-square&color=555555&label=npm)](https://www.npmjs.com/package/dsh-llm-detector)
 [![license](https://img.shields.io/badge/license-MIT-444444?style=flat-square)](LICENSE)
-[![reference bank](https://img.shields.io/badge/reference%20bank-85%20models-555555?style=flat-square)](#data-and-reference-bank)
+[![reference bank](https://img.shields.io/badge/reference%20bank-84%20models-555555?style=flat-square)](#data-and-reference-bank)
 
 A language model's “random numbers” are not uniform: each model has fairly stable preferences for
 values, ranges, last digits and step sizes. This plugin asks the model to write about 300 integers
@@ -44,15 +44,16 @@ usage:
 - 🎯 **Tested target up front**: the result card always names the provider and model that were tested, and every history row does the same.
 - ⚡ **Output rate (tok/s)**: shown per sample, per round and for the whole run, together with its definition; missing usage shows “Unavailable” instead of an estimate.
 - 📚 **Fingerprint bank tab**: browse every reference model grouped by family with its reply count, searchable by name, ID or family.
-- 🔄 **Update the bank online**: the “Update bank” button next to “Start detection” on the Detection tab and the “Update bank from upstream” button on the Model fingerprint bank tab both download and verify the upstream lm-detector frozen detector (falling back to the mainland mirror), merge locally retained retired identities, and write the result to `<DSH_HOME>/llm-detector/bank/` — no plugin release needed. Sync requests use the system proxy when one is configured, otherwise connect directly.
+- 🔄 **Update the bank online**: the “Update bank” button next to “Start detection” on the Detection tab and the “Update bank from upstream” button on the Model fingerprint bank tab both download and verify the upstream lm-detector frozen detector (falling back to the mainland mirror) and write it byte-for-byte to `<DSH_HOME>/llm-detector/bank/`; the model manifest matches the upstream release exactly, with no locally kept or merged identities — no plugin release needed. Sync requests use the system proxy when one is configured, otherwise connect directly.
 - 💬 **Works from chat**: say “detect the current model's fingerprint” and the assistant calls the
   `llm_fingerprint` tool.
 - 🎚️ **Reasoning effort**: reads the efforts the model actually supports (low/high/max …), or keeps
   the model default.
 - 📊 **Explainable results**: top candidate, top 5, calibrated confidence, sequence check, per-sample
   integer counts and failure reasons.
-- 🕘 **Persistent history**: finished runs are saved locally across restarts; filter, inspect full
-  snapshots, reuse parameters in one click, clear records, or query history from chat.
+- 🕘 **Dedicated History tab**: finished runs are saved locally across restarts; the History tab carries a
+  record-count badge and lets you filter, inspect full snapshots, reuse parameters in one click, clear
+  records, or query history from chat.
 - 🔒 **No credentials stored**: requests go through DSH's `llm` service; the panel API never returns
   keys or endpoint URLs.
 - 🧱 **Read-only reference bank**: detection never modifies reference data; results are a closed-set
@@ -156,18 +157,18 @@ Click the **Model fingerprint** icon in the left sidebar (same column as Plugins
    **while the round is still sampling**, not only after it ends;
 5. After each round: top candidate, confidence, top 5 candidates, sequence check and token usage;
    with several rounds the panel also summarizes the most frequent candidate;
-6. Finished runs are saved automatically in the **Detection history** card, where you can filter
-   records, inspect full snapshots without disturbing an active run, reuse parameters in one click,
-   or delete/clear entries.
+6. Finished runs are saved automatically in the dedicated **History** tab, where you can filter
+   records, inspect a read-only snapshot below the list without disturbing an active run, reuse
+   parameters in one click (which fills the form and switches back to Detection), or delete/clear entries.
 
-The page switches between two tabs: **Detection** and **Model fingerprint bank**. The result card always
+The page switches between three tabs: **Detection**, **History** and **Model fingerprint bank** (a segmented control; History shows a record-count badge). The result card always
 shows the **tested target** (provider / model) at the top, plus the **run average**, a **round average** per
 round and an **output rate** (tok/s) per sample; the rate is the provider-reported output tokens ÷ the full
 local request time (including waiting and streaming), not decode speed, and shows “Unavailable” when the
 provider reports no usage.
 
 The “Two ways to use it” and “How to read the result” cards are collapsed by default. The panel header
-also links to the repository (**Star on GitHub**).
+also links to the repository (**Star on GitHub ⭐**).
 
 Confidence is labelled “relative confidence inside the reference bank, not proof of identity”. If a
 sample is **abnormally truncated** (for example `max-tokens`), that round gets a ranking but no
@@ -241,27 +242,27 @@ A detailed write-up is in [docs/principle-and-implementation.md](docs/principle-
 
 ## Data and reference bank
 
-The reference bank currently covers **85 models and 3,637 reference replies**, shipped as a frozen
-`data/detector.bin` (about 6.7 MB) plus `data/models.json`.
+The reference bank is the upstream 2026-12-18 build: **84 models and 4,069 reference replies**, shipped as a frozen
+`data/detector.bin` (about 11.9 MB) plus `data/models.json`. The bundled data matches the upstream release
+exactly: the detector is the original upstream bytes (SHA-256 `fcb574e1…646fd2`) and the model manifest is the
+upstream `bundle.json` model list, with nothing added, removed or rewritten locally.
 
-The upstream project removes reference batches for retired models; this plugin keeps them in
-`data/retained.json` and merges them back into the frozen detector at build time, so models that
-were once detectable stay in the candidate set.
+When the upstream project removes reference batches for retired models, this plugin follows it and drops them too;
+retired identities such as openPangu 2.0 Pro / Flash that earlier releases kept are no longer retained.
 
 Click **Update bank from upstream** on the **Model fingerprint bank** tab to sync online: it downloads
 the upstream manifest and chunked frozen detector from `https://lm.ikale.io/data/` (falling back to
 `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`), verifies chunk sizes, the decompressed SHA-256 and
 the manifest binding before replacing local files. The synced bank is stored under
-`<DSH_HOME>/llm-detector/bank/` (`detector.bin`, `models.json`, `retained.json`, `meta.json`); `lib/data.js`
-prefers it and hot-reloads without a restart. Identities that upstream removed are archived into
-`retained.json` before merging back. An older upstream never downgrades the local bank, and any download
-or verification failure leaves the existing bank untouched.
+`<DSH_HOME>/llm-detector/bank/` (`detector.bin`, `models.json`, `meta.json`); `lib/data.js`
+prefers it and hot-reloads without a restart. The synced detector and manifest are byte-for-byte / entry-for-entry
+identical to the upstream release, and a legacy `retained.json` left by older versions is removed. An older
+upstream never downgrades the local bank, and any download or verification failure leaves the existing bank untouched.
 
 | File | Contents |
 | --- | --- |
 | `data/detector.bin` | Frozen ranker and calibration parameters (binary, SHA-256 bound to the reference data) |
 | `data/models.json` | Model manifest (id, display name, family, sample count) |
-| `data/retained.json` | Identities removed upstream but kept by this plugin (merged at build time) |
 | `data/LM-DETECTOR-LICENSE` | MIT license text of the upstream project |
 
 ## Limitations
@@ -313,7 +314,7 @@ node scripts/history-test.mjs     # offline: persistent history store, retry syn
 node scripts/retry-test.mjs       # offline: retry after a round finishes
 node scripts/throughput-test.mjs   # offline: output-rate sampling, weighted aggregates, legacy records
 node scripts/data-reload-test.mjs  # offline: reference bank hot reload and the read-only bank manifest
-node scripts/bank-sync-test.mjs    # offline: upstream bank sync (local mock upstream, checksum, retained identities, no downgrade)
+node scripts/bank-sync-test.mjs    # offline: upstream bank sync (local mock upstream, checksum, exact upstream parity, no downgrade)
 node scripts/retry-live-test.mjs  # offline: retry while the round is still sampling
 node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017   # live: same authenticated HTTP routes (needs DSH_COOKIE or DSH_CONNECT_TOKEN)
 ```
@@ -330,8 +331,7 @@ Plugin layout:
 | `client.js` | Browser half: sidebar icon and detection panel |
 | `lib/runner.js` | Detection job orchestration shared by panel and tool, including cancel and retry |
 | `lib/routes.js` | Authenticated HTTP routes via `ctx.connection.fetch.register` (bootstrap / bank / models / model / start / job / cancel / retry / history) |
-| `lib/bank-sync.js` | Upstream bank sync: chunk download and verification, retained-identity merge, atomic local write |
-| `lib/bank-merge.js` | Archiving and merging retained (retired) identities, shared by the build script and runtime sync |
+| `lib/bank-sync.js` | Upstream bank sync: chunk download and verification, atomic write of the upstream detector bytes and manifest |
 | `lib/history.js` | Persistent detection history store (atomic writes, retention cap, filtering, graceful recovery) |
 | `lib/detect.js` | Sampling through `ctx.llm.stream` and truncation detection |
 | `lib/detector.js` | Ranking, calibration and result decisions |

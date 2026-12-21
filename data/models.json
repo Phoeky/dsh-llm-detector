@@ -1,6 +1,6 @@
 {
   "schema": "dsh-llm-detector-models-v1",
-  "bank_built_at": "2026-12-14T11:57:33.071Z",
+  "bank_built_at": "2026-12-18T17:45:14.810Z",
   "bank_schema": "robust-number-fingerprint-bank",
   "models": [
     {
@@ -323,7 +323,7 @@
       "display_name": "gpt-6-astra/6.1-sol",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 72
+      "response_count": 216
     },
     {
       "id": "gpt-5.4",
@@ -484,14 +484,14 @@
       "display_name": "gpt-6.2-sol",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 36
+      "response_count": 108
     },
     {
       "id": "gpt-6.2-astra",
       "display_name": "gpt-6.2-astra",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 36
+      "response_count": 108
     },
     {
       "id": "gemini-4-neon",
@@ -575,7 +575,7 @@
       "display_name": "gpt-6.3-astra",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 36
+      "response_count": 108
     },
     {
       "id": "deepseek-v4.1-flash-1214",
@@ -585,23 +585,11 @@
       "response_count": 36
     },
     {
-      "id": "openpangu-2.0-flash",
-      "display_name": "openpangu-2.0-flash",
-      "family": "openpangu",
-      "family_name": "openPangu",
-      "response_count": 36
-    },
-    {
-      "id": "openpangu-2.0-pro",
-      "display_name": "openpangu-2.0-pro",
-      "family": "openpangu",
-      "family_name": "openPangu",
-      "response_count": 36
+      "id": "gemini-helium",
+      "display_name": "gemini-helium",
+      "family": "gemini",
+      "family_name": "Gemini",
+      "response_count": 144
     }
-  ],
-  "retained_models": [
-    "openpangu-2.0-flash",
-    "openpangu-2.0-pro"
-  ],
-  "retained_at": "2026-12-14T13:33:26.727Z"
+  ]
 }

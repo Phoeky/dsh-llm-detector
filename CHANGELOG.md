@@ -3,6 +3,24 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.5.0] - 2026-12-21
+
+### 新增
+
+- **指纹库与上游完全一致（`lib/bank-sync.js`、`scripts/build-data.mjs`、`data/`）**：内置参考库更新到上游 [lm-detector](https://github.com/Ikaleio/lm-detector) 2026-12-18 构建版，共 **84 个模型、4069 条参考样本**：新增 Gemini Helium（144 条），GPT-6 系列合并/更新参考批次（`gpt-6-astra/6.1-sol`、`gpt-6.2-sol`、`gpt-6.2-astra`、`gpt-6.3-astra`）。内置 `data/detector.bin` 原样复制上游冻结检测器（SHA-256 `fcb574e118f6ed1a5d60594284125d9fa9c69ff1dc286b7b94fd7bf162646fd2`），`data/models.json` 与上游 `bundle.json` 模型清单逐项一致。移除本地保留身份机制：在线同步同样只写入校验通过的上游原始字节与清单，并清理旧版遗留的 `retained.json`；上游移除的 openPangu 2.0 Pro / Flash 不再保留。`scripts/build-data.mjs` 改为校验并复制上游发布文件。
+- **检测历史独立页签（`client.js`）**：顶部改为 **检测 / 检测历史 / 模型指纹库** 三段式页签，历史页签带记录数徽标；切换到历史页签时自动刷新；点击条目在列表下方展开只读快照并滚动到位；“填入表单”回填参数后自动切回检测页。检测页只保留检测表单、说明与结果。
+
+### 变更
+
+- **GitHub 入口文案与样式**：中文改为“**去 GitHub 点 ⭐**”，英文改为 “Star on GitHub ⭐”，呈现为品牌色胶囊按钮。
+- **界面美化（`client.js`）**：渐变头部与指纹徽标、分段式页签与计数徽标、统一高度的表单控件与焦点光环、主按钮/次按钮的悬停与按压反馈、圆角卡片与轻阴影、候选进度条与置信度胶囊、历史列表项悬停/选中态与彩色状态标签、指纹库分组卡片、自定义滚动条、窄屏适配与 `prefers-reduced-motion` 支持；全部沿用 DSH 主题变量，明暗主题通用。
+- 移除不再使用的 `lib/bank-merge.js`、`scripts/retain.mjs` 与 `data/retained.json`；`package.json` 发布文件列表同步去掉 `data/retained.json`。
+
+### 测试
+
+- 更新 `scripts/bank-sync-test.mjs`：断言同步写入的检测器与上游发布字节完全一致、模型清单逐项一致、旧版 `retained.json` 被清理、校验失败不落盘、旧版本不降级。
+- 使用本地 Chromium 验证页 + 模拟接口验证中/英文、明/暗主题与窄屏下的三页签切换、历史详情展开、填入表单回跳与指纹库渲染，无控制台错误；离线回归脚本全部通过。
+
 ## [1.4.1] - 2026-12-15
 
 ### 变更与修复

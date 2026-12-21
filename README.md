@@ -7,7 +7,7 @@
 [![DSH plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-444444?style=flat-square)](#安装)
 [![npm](https://img.shields.io/npm/v/dsh-llm-detector?style=flat-square&color=555555&label=npm)](https://www.npmjs.com/package/dsh-llm-detector)
 [![license](https://img.shields.io/badge/license-MIT-444444?style=flat-square)](LICENSE)
-[![reference bank](https://img.shields.io/badge/reference%20bank-85%20models-555555?style=flat-square)](#数据与参考库)
+[![reference bank](https://img.shields.io/badge/reference%20bank-84%20models-555555?style=flat-square)](#数据与参考库)
 
 语言模型写出的“随机数”并不均匀：每个模型偏好的数值、区间、末位数字和跳变方式都相对稳定。
 本插件让模型凭第一反应写约 300 个 1–355 的整数，把结果与冻结的参考库比对，给出候选排名与
@@ -39,15 +39,15 @@
 - 🎯 **被测对象一目了然**：结果卡片顶部固定显示本次检测的渠道与模型，历史记录每行同样标明。
 - ⚡ **输出速率（tok/s）**：每条样本、每一轮与整次检测都显示输出速率并说明口径；缺少用量数据时显示“不可用”，不做估算。
 - 📚 **模型指纹库页签**：按系列浏览参考库的全部模型与各自的参考回答数，支持按名称、ID、系列搜索。
-- 🔄 **在线更新指纹库**：检测页“开始检测”按钮右侧的“更新指纹库”与指纹库页签的“从上游更新指纹库”按钮都会从上游 lm-detector（失败时回退国内镜像）下载并校验冻结检测器，合并本地保留的退役身份后写入 `<DSH_HOME>/llm-detector/bank/`，无需发版即可用上最新参考库；同步请求默认经系统代理（如已设置），否则直连。
+- 🔄 **在线更新指纹库**：检测页“开始检测”按钮右侧的“更新指纹库”与指纹库页签的“从上游更新指纹库”按钮都会从上游 lm-detector（失败时回退国内镜像）下载并校验冻结检测器，校验通过后原样写入 `<DSH_HOME>/llm-detector/bank/`，模型清单与检测器和上游发布包完全一致，无需发版即可用上最新参考库；同步请求默认经系统代理（如已设置），否则直连。
 - 💬 **对话里也能用**：直接说“检测当前模型的指纹”，助手会调用 `llm_fingerprint` 工具。
 - 🎚️ **思考强度可选**：读取模型真实支持的档位（low/high/max 等），也可保持模型默认。
 - 📊 **可解释的结果**：第一候选、前 5 名、校准置信度、序列检查、每条样本的整数数与失败原因。
-- 🕘 **持久化检测历史**：每次检测自动保存至本地，跨重启留存；面板支持筛选、回看完整结果、一键复用参数重测与清理，对话工具也支持查询历史。
+- 🕘 **独立检测历史页签**：每次检测自动保存至本地，跨重启留存；面板顶部的“检测历史”页签带有记录数徽标，支持筛选、点击回看完整结果、一键复用参数重测与清理，对话工具也支持查询历史。
 - 🔒 **不保存凭据**：请求经 DSH 的 `llm` 服务发出；页面接口不返回密钥或接口地址。
 - 🧱 **只读参考库**：检测不改动参考数据；结果是参考库内的闭集排序。
 
-如果这个插件对你有用，欢迎在 [GitHub 上点个 ⭐](https://github.com/Phoeky/dsh-llm-detector)。
+如果这个插件对你有用，欢迎 [去 GitHub 点 ⭐](https://github.com/Phoeky/dsh-llm-detector)。
 
 ## 目录
 
@@ -141,14 +141,14 @@ npm install dsh-llm-detector        # 装进某个项目（DSH 本身不读取�
    成功后自动重算本轮排名与置信度，不用整轮重跑；
 5. 每轮结束后显示第一候选、置信度、前 5 个候选、序列检查与 token 用量；多轮时顶部汇总
    “最常见候选”；
-6. 每次检测结束自动写入本地**检测历史**卡片，可按关键词筛选、点击回看完整快照、一键“填入表单”复用参数重测，或单条删除 / 清空历史。
+6. 每次检测结束自动写入本地**检测历史**，可在独立的“检测历史”页签中按关键词筛选、点击回看完整快照（只读快照展开在列表下方）、一键“填入表单”复用参数重测（会自动切回检测页），或单条删除 / 清空历史；检测页本身不再混排历史列表。
 
-页面顶部可在 **检测** 与 **模型指纹库** 两个页签之间切换。结果卡片顶部固定显示 **被测对象**（渠道 / 模型），
+页面顶部可在 **检测**、**检测历史** 与 **模型指纹库** 三个页签之间切换（分段式页签，历史页签带记录数徽标）。结果卡片顶部固定显示 **被测对象**（渠道 / 模型），
 并给出 **本次检测平均**、每轮 **本轮平均** 与每条样本的 **输出速率**（tok/s）；速率 = 渠道报告的输出 token 数 ÷
 本地请求总耗时（含等待与流式传输），不是纯生成速度，渠道未报告用量时显示“不可用”。
 
 页面里的“两种使用方式”和“如何解读结果”默认收起，点开即可查看说明。
-面板顶部还有 **在 GitHub 上点个 ⭐** 的仓库跳转链接。
+面板顶部还有 **去 GitHub 点 ⭐** 的仓库跳转按钮（英文界面为 “Star on GitHub ⭐”）。
 
 置信度旁会标注“参考库内相对置信度，非身份证明”。若样本是**异常截断**（例如达到
 `max-tokens`），该轮只给排名、不给校准置信度；这与“收满要求数量后主动停止”不同。
@@ -218,24 +218,21 @@ limit: 10                          # 可选，1–50，默认 10
 
 ## 数据与参考库
 
-参考库当前为 **85 个模型、3637 条参考样本**，以冻结的 `data/detector.bin`（约 6.7 MB）与
-`data/models.json` 随插件分发。
+参考库当前为上游 2026-12-18 构建版：**84 个模型、4069 条参考样本**，以冻结的 `data/detector.bin`（约 11.9 MB）与
+`data/models.json` 随插件分发。内置数据与上游发布包保持完全一致：检测器是上游原始字节（SHA-256 `fcb574e1…646fd2`），模型清单就是上游 `bundle.json` 的模型列表，不做本地增删或改写。
 
-上游会移除下架模型的参考批次；本插件不跟随移除，而是把退役身份存档在 `data/retained.json`，
-构建时合并回冻结检测器，此前能识别的模型继续参与候选。
+上游移除下架模型的参考批次时，本插件跟随上游一起移除，不再保留已退役的模型身份（此前版本保留的 openPangu 2.0 Pro / Flash 已随本次对齐移除）。
 
 在面板的 **模型指纹库** 页签点 **从上游更新指纹库** 即可在线同步：从
 `https://lm.ikale.io/data/`（失败时回退 `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`）
 下载上游清单与分块的冻结检测器，校验分块大小、解压后的 SHA-256 与清单绑定后再替换本地文件。
-同步结果保存在 `<DSH_HOME>/llm-detector/bank/`（`detector.bin`、`models.json`、`retained.json`、`meta.json`），
-`lib/data.js` 会优先加载它并热重载，无需重启；旧检测器里上游已移除的身份会先归档进 `retained.json`
-再合并回来。上游版本不高于本地时不会降级；任何下载或校验失败都保留原有参考库。
+同步结果保存在 `<DSH_HOME>/llm-detector/bank/`（`detector.bin`、`models.json`、`meta.json`），
+`lib/data.js` 会优先加载它并热重载，无需重启；同步后的检测器与模型清单同样与上游发布包逐字节 / 逐项一致，旧版本遗留的 `retained.json` 会被清理。上游版本不高于本地时不会降级；任何下载或校验失败都保留原有参考库。
 
 | 文件 | 内容 |
 | --- | --- |
 | `data/detector.bin` | 冻结的排名器与校准参数（二进制，SHA-256 绑定参考数据） |
 | `data/models.json` | 参考库模型清单（ID、展示名、家族、样本数） |
-| `data/retained.json` | 上游已移除、本插件保留的身份存档（构建时合并） |
 | `data/LM-DETECTOR-LICENSE` | 上游项目的 MIT 许可证文本 |
 
 ## 限制
@@ -277,7 +274,7 @@ node scripts/history-test.mjs  # 离线：历史持久化存储、重试同步�
 node scripts/retry-test.mjs    # 离线：轮次结束后的单样本重试
 node scripts/throughput-test.mjs  # 离线：输出速率采样、加权汇总与旧记录兼容
 node scripts/data-reload-test.mjs # 离线：参考库热重载与指纹库只读清单
-node scripts/bank-sync-test.mjs   # 离线：从上游同步指纹库（本地模拟上游、校验、保留身份与不降级）
+node scripts/bank-sync-test.mjs   # 离线：从上游同步指纹库（本地模拟上游、校验、与上游完全一致、不降级）
 node scripts/retry-live-test.mjs  # 离线：本轮采样期间的单样本重试
 node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017   # 真实：走 UI 相同认证 HTTP 路由（需 DSH_COOKIE 或 DSH_CONNECT_TOKEN）
 ```
@@ -294,8 +291,7 @@ node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017   # 真实：走 UI �
 | `client.js` | 浏览器端：左侧边栏图标与检测面板 |
 | `lib/runner.js` | 检测作业编排：UI 与工具共用，含取消、重试、单样本状态 |
 | `lib/routes.js` | 经 `ctx.connection.fetch.register` 注册的认证 HTTP 路由（bootstrap / bank / models / model / start / job / cancel / retry / history） |
-| `lib/bank-sync.js` | 从上游同步指纹库：下载与校验分块检测器、合并保留身份、原子写入本地同步目录 |
-| `lib/bank-merge.js` | 保留身份（退役模型）的存档与合并，构建期与运行时同步共用 |
+| `lib/bank-sync.js` | 从上游同步指纹库：下载与校验分块检测器、按上游原始字节与清单原子写入本地同步目录 |
 | `lib/history.js` | 检测历史持久化存储（原子落盘、容量裁剪、筛选与容错读取） |
 | `lib/detect.js` | 经 `ctx.llm.stream` 采样与截断判定 |
 | `lib/proxy.js` | 出站代理实现（直连/系统/手动；界面暂未提供入口，可用 `/api/llm-detector/proxy/*` 配置） |

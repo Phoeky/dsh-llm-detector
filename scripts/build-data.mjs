@@ -1,89 +1,66 @@
 /**
- * 从 lm-detector 的冻结数据生成 dsh-llm-detector 的运行时数据。
+ * 从上游 lm-detector 的发布文件生成 dsh-llm-detector 的运行时数据。
  *
- * 输入（不提交到仓库）：
- *   ../data-bank.json        lm-detector 的 data/unified_bank.json（约 19 MB）
- *   ../data/upstream/shared_detector.bin
- *   ../data/retained.json    （可选）上游已移除但本插件保留的身份存档
+ * 输入（不提交到仓库，位于 data/upstream/）：
+ *   bundle.json             上游清单（models、built_at、shared_detector.bin 的大小/分块/SHA-256）
+ *   shared_detector.bin     由全部分块拼接解压后的冻结检测器（与上游文件逐字节一致）
  * 输出：
- *   data/models.json         参考库模型元数据（id/display_name/family/response_count）
- *   data/detector.bin        冻结的排名器与校准参数（有保留身份时合并后重新编码）
+ *   data/detector.bin       原样复制上游冻结检测器（不改写、不追加任何本地身份）
+ *   data/models.json        上游清单中的模型列表与构建时间
  *
- * 上游会移除下架模型的参考批次；本插件不跟随移除，而是用 `scripts/retain.mjs`
- * 把旧身份存档下来，构建时追加回检测器，保证此前能识别的模型继续参与排名。
+ * 本地参考库与上游发布包保持完全一致：不做保留身份合并，也不在本地增删模型。
+ * 运行时「从上游更新指纹库」由 `lib/bank-sync.js` 走同一套校验并写入同步目录。
  *
  * 用法：node scripts/build-data.mjs
  */
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { decodeDetector, encodeDetector } from '../lib/codec.js'
-import { mergeRetained } from '../lib/bank-merge.js'
+import { decodeDetector } from '../lib/codec.js'
+import { supportsDetector } from '../lib/detector.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
 const out = join(root, 'data')
+const upstream = join(out, 'upstream')
 
-await mkdir(out, { recursive: true })
+const bundle = JSON.parse(await readFile(join(upstream, 'bundle.json'), 'utf8'))
+if (bundle.schema !== 'lmfpd-data-v1') throw new Error(`unexpected bundle schema: ${bundle.schema}`)
+const file = bundle.files?.['shared_detector.bin']
+if (!file || !/^[0-9a-f]{64}$/i.test(file.sha256 ?? '')) throw new Error('上游清单缺少有效的 shared_detector.bin 校验信息')
 
-const bank = JSON.parse(await readFile(join(root, 'data-bank.json'), 'utf8'))
-if (bank.schema !== 'robust-number-fingerprint-bank') throw new Error(`unexpected bank schema: ${bank.schema}`)
-
-async function readRetained() {
-  try {
-    const doc = JSON.parse(await readFile(join(out, 'retained.json'), 'utf8'))
-    if (doc.schema !== 'dsh-llm-detector-retained-v1') throw new Error(`未知的保留存档格式：${doc.schema}`)
-    return doc
-  } catch (error) {
-    if (error.code === 'ENOENT') return { identities: [], updated_at: null }
-    throw error
-  }
+const bytes = await readFile(join(upstream, 'shared_detector.bin'))
+const digest = createHash('sha256').update(bytes).digest('hex')
+if (digest !== file.sha256.toLowerCase()) {
+  throw new Error(`shared_detector.bin 与上游清单 SHA-256 不一致：${digest}`)
 }
 
-const retained = await readRetained()
-const upstream = decodeDetector(new Uint8Array(await readFile(join(out, 'upstream', 'shared_detector.bin'))))
-const { artifact, added } = mergeRetained(upstream, retained.identities)
+const detector = decodeDetector(new Uint8Array(bytes))
+if (detector.schema !== 'shared-detector-v2') throw new Error(`unexpected detector schema: ${detector.schema}`)
+if (!supportsDetector(bundle.models, detector)) throw new Error('上游模型清单与冻结检测器不匹配')
 
-const bankById = new Map(bank.models.map(model => [model.id, model]))
-const retainedById = new Map(retained.identities.map(item => [item.id, item]))
-const models = artifact.model_ids.map((id, i) => {
-  const meta = bankById.get(id) ?? retainedById.get(id)
-  if (!meta) throw new Error(`缺少模型元数据：${id}`)
-  return {
-    id,
-    display_name: meta.display_name ?? id,
-    family: meta.family ?? 'other',
-    family_name: meta.family_name ?? '其他',
-    response_count: artifact.response_counts[i],
-  }
-})
+const models = bundle.models.map(model => ({
+  id: model.id,
+  display_name: model.display_name ?? model.id,
+  family: model.family ?? 'other',
+  family_name: model.family_name ?? '其他',
+  response_count: model.response_count,
+}))
 
 const manifest = {
   schema: 'dsh-llm-detector-models-v1',
-  bank_built_at: bank.built_at,
-  bank_schema: bank.schema,
+  bank_built_at: bundle.built_at,
+  bank_schema: 'robust-number-fingerprint-bank',
   models,
 }
-if (added.length) {
-  manifest.retained_models = added
-  manifest.retained_at = retained.updated_at
-}
 await writeFile(join(out, 'models.json'), JSON.stringify(manifest, null, 2) + '\n')
+await copyFile(join(upstream, 'shared_detector.bin'), join(out, 'detector.bin'))
 
-if (added.length) await writeFile(join(out, 'detector.bin'), encodeDetector(artifact))
-else await copyFile(join(out, 'upstream', 'shared_detector.bin'), join(out, 'detector.bin'))
-
-const detector = added.length ? artifact : decodeDetector(new Uint8Array(await readFile(join(out, 'detector.bin'))))
 console.log(JSON.stringify({
+  built_at: bundle.built_at,
   models: models.length,
-  retained: added,
-  detector_schema: detector.schema,
-  detector_models: detector.model_ids.length,
-  calibration_tau: detector.calibration?.tau ?? null,
-  lda_dim: detector.ranker.lda_weights[0].length,
-  positional_dim: detector.ranker.positional.weights[0].length,
-  references: detector.ranker.references.map(r => r.length).reduce((a, b) => a + b, 0),
-  environment_sets: detector.ranker.bank.ordered_blocks.environment_centroids.length,
-  bank_built_at: detector.bank_built_at,
-  models_json_built_at: bank.built_at,
+  responses: models.reduce((sum, model) => sum + model.response_count, 0),
+  detector_sha256: digest,
+  detector_bytes: bytes.length,
 }, null, 2))
