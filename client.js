@@ -116,7 +116,7 @@ window.__ModuleLoader__.load({
         phasePreparing: '准备中',
         phaseScoring: '评分中',
         roundOf: '第 {n}/{total} 轮',
-        starRepo: '去 GitHub 点 ⭐',
+        starRepo: 'GitHub 点个 Star',
         network: '出站网络',
         networkDirect: '直连（默认）',
         networkSystem: '系统代理',
@@ -151,6 +151,14 @@ window.__ModuleLoader__.load({
         historyStatusError: '失败',
         historyRounds: '{valid}/{total} 轮',
         historyReadonlyNote: '历史记录为归档快照；点击“填入表单”可用相同参数重新检测。',
+        targetLabel: '被测对象',
+        resultLabel: '最像的模型',
+        statTop: '候选命中',
+        statRate: '平均输出速率',
+        statRounds: '{n}/{total} 轮',
+        progressLabel: '总进度',
+        helpTitle: '使用说明',
+        bankFamilyCount: '{n} 个',
       },
       en: {
         tabLabel: 'Model fingerprint',
@@ -260,7 +268,7 @@ window.__ModuleLoader__.load({
         phasePreparing: 'Preparing',
         phaseScoring: 'Scoring',
         roundOf: 'Round {n}/{total}',
-        starRepo: 'Star on GitHub ⭐',
+        starRepo: 'Star on GitHub',
         network: 'Outbound network',
         networkDirect: 'Direct (default)',
         networkSystem: 'System proxy',
@@ -295,6 +303,14 @@ window.__ModuleLoader__.load({
         historyStatusError: 'Failed',
         historyRounds: '{valid}/{total} rd',
         historyReadonlyNote: 'Archived snapshot. Click “Fill form” to re-run with the same settings.',
+        targetLabel: 'Tested target',
+        resultLabel: 'Closest model',
+        statTop: 'Candidate hits',
+        statRate: 'Avg output rate',
+        statRounds: '{n}/{total} rounds',
+        progressLabel: 'Overall progress',
+        helpTitle: 'Help',
+        bankFamilyCount: '{n}',
       },
     }
 
@@ -325,13 +341,14 @@ window.__ModuleLoader__.load({
 .dfp-logo{flex-shrink:0;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,0) 60%);color:var(--dsw-alias-bg-base);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--dsw-alias-brand-primary) 90%,transparent)}
 .dfp-title-group{min-width:0}
 .dfp-title{margin:0;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
-.dfp-sub{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--dsw-alias-label-secondary);max-width:640px}
+.dfp-sub{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--dsw-alias-label-secondary);max-width:640px;text-wrap:pretty}
 .dfp-head-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .dfp-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .dfp-form{display:grid;grid-template-columns:1.2fr 1.4fr 88px 88px 1fr;gap:14px}
 .dfp-field{display:flex;flex-direction:column;gap:7px;min-width:0}
 .dfp-field label{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
 .dfp-field select,.dfp-field input{width:100%;box-sizing:border-box;height:38px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:0 12px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+.dfp-field select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
 .dfp-field select:hover:not(:disabled),.dfp-field input:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-border-l1))}
 .dfp-field select:focus,.dfp-field input:focus{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
 .dfp-field select:disabled{opacity:.55;cursor:not-allowed}
@@ -344,8 +361,10 @@ window.__ModuleLoader__.load({
 .dfp-primary{background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%);border-color:transparent;color:var(--dsw-alias-bg-base);font-weight:650;padding:9px 22px;min-height:40px;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--dsw-alias-brand-primary) 90%,transparent)}
 .dfp-primary:hover:not(:disabled){background-color:var(--dsw-alias-brand-primary);border-color:transparent;filter:brightness(1.06);box-shadow:0 12px 24px -12px color-mix(in srgb,var(--dsw-alias-brand-primary) 95%,transparent);transform:translateY(-1px)}
 .dfp-primary:active:not(:disabled){transform:translateY(0)}
-.dfp-btn.dfp-star{background-color:var(--dsw-alias-brand-primary);background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%);border-color:transparent;color:var(--dsw-alias-bg-base);font-weight:650;border-radius:999px;padding:8px 16px;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--dsw-alias-brand-primary) 90%,transparent)}
-.dfp-btn.dfp-star:hover{background-color:var(--dsw-alias-brand-primary);border-color:transparent;filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 10px 22px -10px color-mix(in srgb,var(--dsw-alias-brand-primary) 95%,transparent)}
+.dfp-btn.dfp-star{border-radius:999px;padding:7px 14px;color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 70%,transparent);backdrop-filter:blur(6px)}
+.dfp-btn.dfp-star svg{color:#e3a008}
+.dfp-btn.dfp-star:hover{transform:translateY(-1px)}
+.dfp-btn-ghost{border-color:transparent;background:transparent}
 .dfp-check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none}
 .dfp-check input{accent-color:var(--dsw-alias-brand-primary);cursor:pointer}
 .dfp-note{font-size:12px;line-height:1.65;color:var(--dsw-alias-label-secondary);margin:0}
@@ -357,9 +376,38 @@ window.__ModuleLoader__.load({
 .dfp-how[open]>summary{margin-bottom:10px}
 .dfp-how summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dfp-error{color:var(--dsw-alias-state-error-primary);font-size:13px;white-space:pre-wrap}
+.dfp-card.dfp-error,.dfp-card.dfp-warn{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;font-size:13px;line-height:1.6;border-color:color-mix(in srgb,currentColor 30%,var(--dsw-alias-border-l1));background:color-mix(in srgb,currentColor 6%,var(--dsw-alias-bg-layer-1));box-shadow:inset 3px 0 0 currentColor}
+.dfp-form-foot{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--dsw-alias-border-l1)}
+.dfp-ref{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dfp-dot{flex-shrink:0;width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 18%,transparent)}
+.dfp-dot.warn{background:var(--dsw-alias-state-warn-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-warn-primary) 18%,transparent)}
+.dfp-dot.live{background:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 20%,transparent);animation:dfp-pulse 1.4s ease-in-out infinite}
+@keyframes dfp-pulse{50%{opacity:.35}}
+.dfp-link{border:none;background:none;padding:0;margin:0;font:inherit;font-size:12px;font-weight:600;color:var(--dsw-alias-brand-primary);cursor:pointer;text-underline-offset:3px}
+.dfp-link:hover:not(:disabled){text-decoration:underline}
+.dfp-link:disabled{opacity:.5;cursor:default}
+.dfp-link:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:4px}
+.dfp-hero{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,var(--dsw-alias-border-l1));background-image:radial-gradient(520px 180px at 100% 0%,color-mix(in srgb,var(--dsw-alias-brand-primary) 9%,transparent),transparent 70%)}
+.dfp-eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);display:flex;align-items:center;gap:8px}
+.dfp-target{margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.dfp-hero-result{margin-top:18px;padding-top:16px;border-top:1px solid var(--dsw-alias-border-l1)}
+.dfp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
+.dfp-stat{padding:10px 12px;border-radius:12px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);min-width:0}
+.dfp-stat-label{font-size:11px;color:var(--dsw-alias-label-secondary);display:flex;align-items:center;gap:5px}
+.dfp-stat-value{margin-top:4px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfp-info{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:50%;border:1px solid currentColor;font-size:9px;font-weight:700;font-style:normal;line-height:1;cursor:help;opacity:.75}
+.dfp-progress-row{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.dfp-progress-row+.dfp-bar{margin-top:8px;height:8px}
+.dfp-help{padding:4px 20px}
+.dfp-help .dfp-how{padding:14px 0}
+.dfp-help .dfp-how+.dfp-how{border-top:1px solid var(--dsw-alias-border-l1)}
+.dfp-help .dfp-how>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dfp-help .dfp-how>summary::-webkit-details-marker{display:none}
+.dfp-help .dfp-how>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--dsw-alias-label-secondary);border-bottom:1.5px solid var(--dsw-alias-label-secondary);transform:rotate(45deg) translateY(-2px);transition:transform .15s ease}
+.dfp-help .dfp-how[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
 .dfp-result-area{display:flex;flex-direction:column;gap:16px}
 .dfp-result-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
-.dfp-prediction{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.dfp-prediction{font-size:26px;font-weight:750;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
 .dfp-prob{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:16px;font-weight:650;line-height:1.4;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);font-variant-numeric:tabular-nums}
 .dfp-meta{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.6}
 .dfp-bar{height:6px;background:color-mix(in srgb,var(--dsw-alias-border-l1) 55%,var(--dsw-alias-bg-layer-2));border-radius:999px;overflow:hidden;margin-top:10px}
@@ -370,7 +418,20 @@ window.__ModuleLoader__.load({
 .dfp-samples{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 18px}
 .dfp-sample{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-layer-2);min-width:0;transition:border-color .15s ease}
 .dfp-sample:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 35%,var(--dsw-alias-border-l1))}
-.dfp-sample-state{font-size:12px;font-weight:650;display:flex;justify-content:space-between;gap:8px}
+.dfp-sample-state{font-size:12px;font-weight:650;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dfp-sample-idx{font-size:12px;font-weight:650;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.dfp-sample .dfp-tag{gap:5px}
+.dfp-sample .dfp-tag .dfp-spinner{width:9px;height:9px;border-width:1.5px;margin:0}
+.dfp-sample .dfp-bar{height:4px;margin-top:10px}
+.dfp-sample-meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.dfp-sample details>summary{font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;margin-top:8px}
+.dfp-sample details>summary:hover{color:var(--dsw-alias-label-primary)}
+.dfp-sample.is-failed{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,var(--dsw-alias-border-l1))}
+.dfp-sample.is-active{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--dsw-alias-border-l1))}
+.dfp-bar.ok>span{background-color:var(--dsw-alias-state-success-primary)}
+.dfp-bar.bad>span{background-color:var(--dsw-alias-state-error-primary)}
+.dfp-bar.warn>span{background-color:var(--dsw-alias-state-warn-primary)}
+.dfp-tag-brand{color:var(--dsw-alias-brand-primary);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)}
 .dfp-sample-count{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:6px}
 .dfp-sample-error{font-size:12px;color:var(--dsw-alias-state-error-primary);margin-top:6px;white-space:pre-wrap;word-break:break-word}
 .dfp-sample-text{font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto;margin-top:8px}
@@ -378,23 +439,34 @@ window.__ModuleLoader__.load({
 .dfp-warn{color:var(--dsw-alias-state-warn-primary)}
 .dfp-bad{color:var(--dsw-alias-state-error-primary)}
 .dfp-candidates{padding:0 18px 18px;display:flex;flex-direction:column;gap:10px}
-.dfp-candidate{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;font-size:13px}
+.dfp-candidate{display:grid;grid-template-columns:22px 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+.dfp-rank{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);box-sizing:border-box;font-variant-numeric:tabular-nums}
+.dfp-candidate.top .dfp-rank{background:var(--dsw-alias-brand-primary);border-color:transparent;color:var(--dsw-alias-bg-base)}
+.dfp-candidate.top .dfp-candidate-name{font-weight:650}
+.dfp-candidate.top .dfp-candidate-prob{color:var(--dsw-alias-brand-primary);font-weight:650}
+.dfp-candidate:not(.top) .dfp-bar>span{background-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 45%,transparent);background-image:none}
 .dfp-candidate-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dfp-candidate-prob{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}
-.dfp-candidate .dfp-bar{grid-column:1/-1;margin-top:0;height:4px}
+.dfp-candidate .dfp-bar{grid-column:2/-1;margin-top:0;height:4px}
 .dfp-section-title{font-size:11px;font-weight:700;color:var(--dsw-alias-label-secondary);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
 .dfp-details{border-top:1px solid var(--dsw-alias-border-l1);padding:12px 18px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-.dfp-details summary{cursor:pointer;font-weight:600;color:var(--dsw-alias-label-primary)}
+.dfp-details summary{cursor:pointer;font-weight:600;color:var(--dsw-alias-label-primary);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dfp-details summary::-webkit-details-marker{display:none}
+.dfp-details summary::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--dsw-alias-label-secondary);border-bottom:1.5px solid var(--dsw-alias-label-secondary);transform:rotate(45deg) translateY(-2px);transition:transform .15s ease}
+.dfp-details[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.dfp-details-grid{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-variant-numeric:tabular-nums}
 .dfp-empty{padding:36px 16px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.6}
+.dfp-card.dfp-empty-card{border-style:dashed;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);box-shadow:none}
+.dfp-empty-icon{width:44px;height:44px;margin:0 auto 12px;border-radius:14px;display:grid;place-items:center;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)}
 .dfp-spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;animation:dfp-spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes dfp-spin{to{transform:rotate(360deg)}}
 .dfp-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:14px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);width:fit-content;max-width:100%;box-sizing:border-box;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
 .dfp-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);padding:8px 16px;border-radius:10px;font-size:13px;font-weight:500;font-family:inherit;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
-.dfp-tab:hover:not([aria-pressed=true]){color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent)}
-.dfp-tab[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1px var(--dsw-alias-border-l1)}
+.dfp-tab:hover:not(.active){color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent)}
+.dfp-tab.active,.dfp-tab[aria-pressed="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-brand-primary);font-weight:650;box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,transparent)}
 .dfp-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);box-sizing:border-box}
-.dfp-tab[aria-pressed=true] .dfp-tab-count{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
-.dfp-history-card{border-top:3px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 75%,var(--dsw-alias-border-l1))}
+.dfp-tab.active .dfp-tab-count,.dfp-tab[aria-pressed="true"] .dfp-tab-count{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
+.dfp-history-card{}
 .dfp-history-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-border-l1));background-color:var(--dsw-alias-bg-layer-1);background-image:linear-gradient(135deg,var(--dsw-alias-bg-layer-1),color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-layer-1)))}
 .dfp-history-banner-info{display:flex;flex-direction:column;gap:4px;min-width:0}
 .dfp-history-banner-title{font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -424,16 +496,23 @@ window.__ModuleLoader__.load({
 .dfp-btn-danger:hover:not(:disabled){border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,var(--dsw-alias-bg-layer-2))}
 .dfp-bank-group{margin-top:20px}
 .dfp-bank-group .dfp-section-title{text-transform:none;letter-spacing:0;font-size:12px;margin-bottom:8px}
-.dfp-bank-list{padding:0;margin:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-.dfp-bank-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);font-size:13px;overflow-wrap:anywhere}
-.dfp-bank-row strong{font-weight:600}
+.dfp-bank-group .dfp-section-title{display:flex;align-items:center;gap:8px}
+.dfp-bank-list{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.dfp-bank-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);font-size:13px;min-width:0;transition:border-color .15s ease}
+.dfp-bank-row:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--dsw-alias-border-l1))}
+.dfp-bank-row>div{min-width:0}
+.dfp-bank-row strong{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfp-bank-row .dfp-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfp-bank-row>.dfp-meta{flex-shrink:0;font-variant-numeric:tabular-nums}
+.dfp-bank-search{flex:1 1 260px;width:auto;max-width:380px}
+@media (hover:hover){.dfp-history-del{opacity:.42;transition:opacity .15s ease}.dfp-history-item:hover .dfp-history-del,.dfp-history-item:focus-within .dfp-history-del,.dfp-history-del:focus-visible{opacity:1}}
 .dfp-tested-target{font-size:15px;font-weight:650;overflow-wrap:anywhere}
 .dfp-root::-webkit-scrollbar,.dfp-history-list::-webkit-scrollbar,.dfp-sample-text::-webkit-scrollbar{width:8px;height:8px}
 .dfp-root::-webkit-scrollbar-thumb,.dfp-history-list::-webkit-scrollbar-thumb,.dfp-sample-text::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 30%,transparent);border-radius:999px}
 .dfp-root::-webkit-scrollbar-thumb:hover,.dfp-history-list::-webkit-scrollbar-thumb:hover,.dfp-sample-text::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 48%,transparent)}
-@media (max-width:760px){.dfp-root{padding:16px}.dfp-inner{gap:14px}.dfp-head{flex-wrap:wrap;padding:18px}.dfp-form{grid-template-columns:1fr 1fr}.dfp-samples{grid-template-columns:1fr}.dfp-history-item{flex-direction:column;align-items:stretch}.dfp-history-right{justify-content:space-between}.dfp-history-result{text-align:left}.dfp-history-search{width:100%}}
-@media (max-width:520px){.dfp-form{grid-template-columns:1fr}.dfp-head{flex-direction:column;align-items:stretch}.dfp-head-actions{justify-content:space-between}.dfp-tabs{width:100%}.dfp-tab{flex:1;padding:8px 10px}}
-@media (prefers-reduced-motion:reduce){.dfp-spinner{animation:none}.dfp-btn,.dfp-tab,.dfp-star,.dfp-history-item,.dfp-bar>span{transition:none}.dfp-btn.dfp-star:hover,.dfp-history-item:hover,.dfp-primary:hover:not(:disabled){transform:none}}
+@media (max-width:760px){.dfp-root{padding:16px}.dfp-inner{gap:14px}.dfp-head{flex-wrap:wrap;padding:18px}.dfp-form{grid-template-columns:1fr 1fr}.dfp-field-effort{grid-column:1/-1}.dfp-bank-search{max-width:none}.dfp-samples{grid-template-columns:1fr}.dfp-history-item{flex-direction:column;align-items:stretch}.dfp-history-right{justify-content:space-between}.dfp-history-result{text-align:left}.dfp-history-search{width:100%}}
+@media (max-width:520px){.dfp-field-wide{grid-column:1/-1}.dfp-card{padding:16px}.dfp-prediction{font-size:22px}.dfp-head{flex-direction:column;align-items:stretch}.dfp-head-actions{justify-content:space-between}.dfp-tabs{width:100%}.dfp-tab{flex:1;padding:8px 10px}}
+@media (prefers-reduced-motion:reduce){.dfp-spinner,.dfp-dot.live{animation:none}.dfp-btn,.dfp-tab,.dfp-star,.dfp-history-item,.dfp-bar>span{transition:none}.dfp-btn.dfp-star:hover,.dfp-history-item:hover,.dfp-primary:hover:not(:disabled){transform:none}}
 `
 
     const pct = (value) => {
@@ -519,28 +598,35 @@ window.__ModuleLoader__.load({
         }[sample.state] ?? 'stateQueued'
         const busy = sample.state === 'requesting' || sample.state === 'streaming'
         const pendingRate = sample.state === 'queued' || busy
-        const tone = sample.state === 'failed' ? 'dfp-bad' : sample.state === 'complete' ? 'dfp-ok' : ''
+        const tone = sample.state === 'failed' ? 'bad' : sample.state === 'complete' ? 'ok' : sample.state === 'truncated' || sample.state === 'cancelled' ? 'warn' : ''
+        const tagTone = tone ? `dfp-tag-${tone}` : busy ? 'dfp-tag-brand' : ''
         const retryable = sample.state === 'failed' || sample.state === 'cancelled'
-        return h('div', { className: 'dfp-sample' },
-          h('div', { className: `dfp-sample-state ${tone}` },
-            h('span', null, `${sample.index}. ${t(stateKey)}`),
-            busy ? h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }) : null),
-          h('div', { className: 'dfp-sample-count' }, `${sample.count} / ${sample.expected_count}`),
-          h('div', { className: 'dfp-sample-count', title: t('throughputHint') }, t('sampleOutputRate', { rate: pendingRate ? t('ratePending') : rateText(sample.tokens_per_second) })),
+        const expected = Number(sample.expected_count) || 0
+        const ratio = expected > 0 ? Math.max(0, Math.min(1, (Number(sample.count) || 0) / expected)) : 0
+        return h('div', { className: `dfp-sample${sample.state === 'failed' ? ' is-failed' : busy ? ' is-active' : ''}` },
+          h('div', { className: 'dfp-sample-state' },
+            h('span', { className: 'dfp-sample-idx' }, `#${sample.index}`),
+            h('span', { className: `dfp-tag ${tagTone}` },
+              busy ? h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }) : null,
+              t(stateKey))),
+          h('div', { className: `dfp-bar ${tone}` }, h('span', { style: { width: `${(ratio * 100).toFixed(1)}%` } })),
+          h('div', { className: 'dfp-sample-meta' },
+            h('span', null, `${sample.count} / ${sample.expected_count || '—'}`),
+            h('span', { title: t('throughputHint') }, pendingRate ? t('ratePending') : rateText(sample.tokens_per_second))),
           sample.error ? h('div', { className: 'dfp-sample-error' }, sample.error) : null,
           sample.note ? h('div', { className: 'dfp-sample-count' }, sample.note) : null,
           retryable && onRetry ? h('button', {
-            className: 'dfp-btn',
-            style: { marginTop: '8px', padding: '4px 12px', fontSize: '12px' },
+            className: 'dfp-btn dfp-btn-sm',
+            style: { marginTop: '10px' },
             disabled: retryDisabled,
             title: t('retryHint'),
             onClick: () => onRetry(sample),
           }, t('retry')) : null,
           sample.prompt ? h('details', null,
-            h('summary', { className: 'dfp-sample-count' }, t('prompt')),
+            h('summary', null, t('prompt')),
             h('div', { className: 'dfp-sample-text' }, sample.prompt)) : null,
           sample.text ? h('details', null,
-            h('summary', { className: 'dfp-sample-count' }, t('reply')),
+            h('summary', null, t('reply')),
             h('div', { className: 'dfp-sample-text' }, sample.text)) : null)
       }
 
@@ -552,8 +638,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dfp-round-head' },
             h('div', null,
               h('div', { className: 'dfp-round-title' }, `${t('round', { n: round.index })} · ${round.prediction_name || round.evidence_label}`),
-              h('div', { className: 'dfp-meta' }, t('used', { n: round.used_outputs, total })),
-              h('div', { className: 'dfp-meta', title: t('throughputHint') }, t('roundOutputRate', { rate: rateText(round.tokens_per_second) }))),
+              h('div', { className: 'dfp-meta', title: t('throughputHint') }, `${t('used', { n: round.used_outputs, total })} · ${t('roundOutputRate', { rate: rateText(round.tokens_per_second) })}`)),
             h('div', { style: { textAlign: 'right' } },
               h('div', { className: 'dfp-prob' }, probability || t('noConfidence')),
               h('div', { className: 'dfp-meta' }, probability ? t('relativeConfidence') : t('scoreOnly')))),
@@ -566,17 +651,22 @@ window.__ModuleLoader__.load({
           }))),
           round.top.length ? h('div', { className: 'dfp-candidates' },
             h('p', { className: 'dfp-section-title' }, t('candidates')),
-            round.top.map(item => h('div', { className: 'dfp-candidate', key: item.model },
-              h('span', { className: 'dfp-candidate-name' }, item.display_name),
+            round.top.map((item, rank) => h('div', { className: `dfp-candidate${rank === 0 ? ' top' : ''}`, key: item.model },
+              h('span', { className: 'dfp-rank' }, String(rank + 1)),
+              h('span', { className: 'dfp-candidate-name', title: item.display_name }, item.display_name),
               h('span', { className: 'dfp-candidate-prob' }, pct(item.probability) || item.score),
               pct(item.probability) ? h('div', { className: 'dfp-bar' }, h('span', { style: { width: pct(item.probability) } })) : null))) : null,
           h('details', { className: 'dfp-details' },
             h('summary', null, t('sequence')),
-            h('div', { style: { marginTop: '8px' } },
+            h('div', { className: 'dfp-details-grid' },
               round.sequence
-                ? `${round.model_like ? t('modelLike') : t('notModelLike')} · lag-1 ${round.sequence.autocorrelation} · |Δ|≤20 ${round.sequence.small_step_share} · near ${round.sequence.nearby_pair_share}`
-                : t('noSequence')),
-            h('div', { style: { marginTop: '6px' } }, `${t('usage')}: in ${round.usage.inputTokens} / out ${round.usage.outputTokens}`),
+                ? h(React.Fragment, null,
+                    h('span', { className: `dfp-tag ${round.model_like ? 'dfp-tag-ok' : 'dfp-tag-warn'}` }, round.model_like ? t('modelLike') : t('notModelLike')),
+                    h('span', null, `lag-1 ${round.sequence.autocorrelation}`),
+                    h('span', null, `|Δ|≤20 ${round.sequence.small_step_share}`),
+                    h('span', null, `near ${round.sequence.nearby_pair_share}`))
+                : h('span', null, t('noSequence')),
+              h('span', null, `${t('usage')}: in ${round.usage.inputTokens} / out ${round.usage.outputTokens}`)),
             round.evidence_reason ? h('div', { style: { marginTop: '6px' } }, round.evidence_reason) : null))
       }
 
@@ -594,7 +684,7 @@ window.__ModuleLoader__.load({
         return h('section', { className: 'dfp-card', 'aria-label': t('bankTab') },
           h('div', { className: 'dfp-history-head' },
             bank ? h('input', {
-              type: 'search', className: 'dfp-history-search', value: bankQuery,
+              type: 'search', className: 'dfp-history-search dfp-bank-search', value: bankQuery,
               placeholder: t('bankSearch'), 'aria-label': t('bankSearch'),
               onChange: event => setBankQuery(event.target.value),
             }) : null,
@@ -620,11 +710,11 @@ window.__ModuleLoader__.load({
             ].join(' · ')),
             !matches.length ? h('div', { className: 'dfp-empty' }, t(models.length ? 'bankNoMatch' : 'bankEmpty')) : null,
             Array.from(families, ([family, entries]) => h('section', { key: family, className: 'dfp-bank-group' },
-              h('h2', { className: 'dfp-section-title' }, t('bankFamily', { family })),
+              h('h2', { className: 'dfp-section-title' }, t('bankFamily', { family }), h('span', { className: 'dfp-tag' }, t('bankFamilyCount', { n: entries.length }))),
               h('ul', { className: 'dfp-bank-list' }, entries.map(item => h('li', { key: item.id, className: 'dfp-bank-row' },
                 h('div', null,
-                  h('strong', null, item.display_name || item.id),
-                  item.display_name && item.display_name !== item.id ? h('div', { className: 'dfp-meta' }, item.id) : null),
+                  h('strong', { title: item.display_name || item.id }, item.display_name || item.id),
+                  item.display_name && item.display_name !== item.id ? h('div', { className: 'dfp-meta', title: item.id }, item.id) : null),
                 Number.isFinite(item.response_count) ? h('span', { className: 'dfp-meta' }, t('bankModelResponses', { n: item.response_count })) : null)))))
           ) : null)
       }
@@ -1075,6 +1165,18 @@ window.__ModuleLoader__.load({
             ].join(' ').toLowerCase().includes(normalizedQuery))
           : historyItems
 
+        const totalRounds = Math.max(1, Number(displayJob?.options?.rounds) || 1)
+        const doneRounds = displayJob?.rounds?.length ?? 0
+        const expectedSum = currentSamples.reduce((sum, sample) => sum + (Number(sample.expected_count) || 0), 0)
+        const countSum = currentSamples.reduce((sum, sample) => sum + Math.min(Number(sample.count) || 0, Number(sample.expected_count) || 0), 0)
+        const roundFraction = expectedSum > 0 ? countSum / expectedSum : 0
+        const overallProgress = Math.max(0, Math.min(1, (doneRounds + (unfinished ? roundFraction : 0)) / totalRounds))
+        const summary = displayJob?.summary ?? {}
+        const info = (title) => h('i', { className: 'dfp-info', title, 'aria-label': title }, 'i')
+        const stat = (label, value, title) => h('div', { className: 'dfp-stat' },
+          h('div', { className: 'dfp-stat-label' }, label, title ? info(title) : null),
+          h('div', { className: 'dfp-stat-value', title: typeof value === 'string' ? value : undefined }, value))
+
         const renderRun = (withEmptyHint) => h(React.Fragment, null,
           isViewingHistory ? h('div', { className: 'dfp-card dfp-history-banner', role: 'status' },
             h('div', { className: 'dfp-history-banner-info' },
@@ -1100,25 +1202,35 @@ window.__ModuleLoader__.load({
               }, job ? t('historyBackLive') : t('historyClose')))) : null,
           displayJob && displayJob.status !== 'running' && displayJob.status !== 'cancelling' && displayJob.status !== 'complete'
             ? h('div', { className: 'dfp-card dfp-warn', role: 'status' },
-                `${displayJob.status === 'cancelled' ? t('cancelled') : t('statusError')} · ${t('incomplete')}${displayJob.error ? ` · ${displayJob.error}` : ''}`)
+                h('span', null, `${displayJob.status === 'cancelled' ? t('cancelled') : t('statusError')} · ${t('incomplete')}${displayJob.error ? ` · ${displayJob.error}` : ''}`))
             : null,
           displayJob ? h('div', {
-            className: 'dfp-card',
+            className: 'dfp-card dfp-hero',
             ...(displayRunning ? { role: 'status', 'aria-live': 'polite', 'aria-busy': 'true' } : {}),
           },
-            h('div', { className: 'dfp-tested-target' }, t('testedTarget', { provider: displayJob.provider || '—', model: displayJob.model || '—' })),
-            displayRunning
-              ? h('div', { className: 'dfp-meta' }, `${displayJob.status === 'cancelling' ? t('cancelling') : t('running')} · ${t('validRounds')} ${displayJob.summary?.valid_rounds ?? 0}`)
-              : h('div', { className: 'dfp-meta' }, t('runOutputRate', { rate: displayJob.retry ? t('ratePending') : rateText(displayJob.summary?.tokens_per_second) })),
-            !displayRunning && displayJob.summary?.valid_rounds ? h(React.Fragment, null,
+            h('div', { className: 'dfp-eyebrow' },
+              displayRunning ? h('span', { className: 'dfp-dot live', 'aria-hidden': 'true' }) : null,
+              t('targetLabel')),
+            h('div', { className: 'dfp-target' }, `${displayJob.provider || '—'} / ${displayJob.model || '—'}`),
+            displayRunning ? h(React.Fragment, null,
+              h('div', { className: 'dfp-progress-row' },
+                h('span', null, `${displayJob.status === 'cancelling' ? t('cancelling') : t('running')} · ${t('roundOf', { n: Math.min(activeRound, totalRounds), total: totalRounds })}`),
+                h('span', null, `${t('progressLabel')} ${Math.round(overallProgress * 100)}%`)),
+              h('div', { className: 'dfp-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(overallProgress * 100) },
+                h('span', { style: { width: `${(overallProgress * 100).toFixed(1)}%` } }))) : null,
+            !displayRunning && summary.valid_rounds ? h('div', { className: 'dfp-hero-result' },
+              h('div', { className: 'dfp-eyebrow' }, t('resultLabel')),
               h('div', { className: 'dfp-result-top' },
-                h('span', { className: 'dfp-prediction' }, displayJob.summary.top_candidate_name),
-                displayJob.summary.mean_probability ? h('span', { className: 'dfp-prob' }, pct(displayJob.summary.mean_probability)) : null),
-              h('div', { className: 'dfp-meta' }, `${t('topCandidate')} ${displayJob.summary.top_candidate_rounds}/${displayJob.summary.rounds} · ${t('validRounds')} ${displayJob.summary.valid_rounds}`),
-              h('div', { className: 'dfp-meta' }, displayJob.summary.mean_probability ? t('relativeConfidence') : t('scoreOnly')),
-              displayJob.summary.tied ? h('div', { className: 'dfp-meta dfp-warn' }, t('tied')) : null,
-              displayJob.summary.uncalibrated_rounds ? h('div', { className: 'dfp-meta' }, `${t('noConfidence')}: ${displayJob.summary.uncalibrated_rounds}`) : null) : null,
-            !displayRunning ? h('p', { className: 'dfp-note' }, t('throughputHint')) : null) : null,
+                h('span', { className: 'dfp-prediction' }, summary.top_candidate_name),
+                summary.mean_probability ? h('span', { className: 'dfp-prob' }, pct(summary.mean_probability)) : null),
+              summary.mean_probability ? h('div', { className: 'dfp-bar' }, h('span', { style: { width: pct(summary.mean_probability) } })) : null,
+              h('div', { className: 'dfp-meta', style: { marginTop: '8px' } }, summary.mean_probability ? t('relativeConfidence') : t('scoreOnly')),
+              summary.tied ? h('div', { className: 'dfp-meta dfp-warn' }, t('tied')) : null,
+              summary.uncalibrated_rounds ? h('div', { className: 'dfp-meta' }, `${t('noConfidence')}: ${summary.uncalibrated_rounds}`) : null) : null,
+            !displayRunning ? h('div', { className: 'dfp-stats' },
+              summary.valid_rounds ? stat(t('statTop'), t('statRounds', { n: summary.top_candidate_rounds, total: summary.rounds })) : null,
+              stat(t('validRounds'), t('statRounds', { n: summary.valid_rounds ?? 0, total: summary.rounds ?? totalRounds })),
+              stat(t('statRate'), displayJob.retry ? t('ratePending') : rateText(summary.tokens_per_second), t('throughputHint'))) : null) : null,
           unfinished ? h('section', { className: 'dfp-round', 'aria-busy': displayRunning ? 'true' : 'false' },
             h('div', { className: 'dfp-round-head' },
               h('div', { className: 'dfp-round-title' },
@@ -1136,8 +1248,10 @@ window.__ModuleLoader__.load({
             onRetry: canRetryDisplay ? retrySample : null,
             busy: busy || pendingAction,
           })),
-          displayJob && !displayRunning && !displayJob.summary?.valid_rounds ? h('div', { className: 'dfp-card dfp-empty' }, displayJob.error || t('unscorable')) : null,
-          !displayJob && withEmptyHint && !loading ? h('div', { className: 'dfp-card dfp-empty' }, t('empty')) : null
+          displayJob && !displayRunning && !displayJob.summary?.valid_rounds ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' }, displayJob.error || t('unscorable')) : null,
+          !displayJob && withEmptyHint && !loading ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' },
+            h('div', { className: 'dfp-empty-icon', 'aria-hidden': 'true' }, h(Icon, { size: 22 })),
+            t('empty')) : null
         )
 
         return h('div', { className: 'dfp-root', 'data-locale-tick': localeTick },
@@ -1156,11 +1270,13 @@ window.__ModuleLoader__.load({
                   target: '_blank',
                   rel: 'noreferrer noopener',
                   title: t('starRepo'),
-                }, t('starRepo')),
+                }, h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+                  h('path', { d: 'M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.1l-3.9 2.2.9-4.3-3.3-3 4.4-.5z', fill: 'currentColor' })),
+                t('starRepo')),
                 h('button', { className: 'dfp-btn', onClick: () => layout?.selectPanel?.(null) }, t('back')))),
             h('nav', { className: 'dfp-tabs', 'aria-label': t('title') },
               ['detect', 'history', 'bank'].map(tab => h('button', {
-                key: tab, type: 'button', className: 'dfp-tab',
+                key: tab, type: 'button', className: `dfp-tab${activeTab === tab ? ' active' : ''}`,
                 'aria-pressed': activeTab === tab, onClick: () => setActiveTab(tab),
               }, t(`${tab}Tab`), tab === 'history' && historyTotal > 0
                 ? h('span', { className: 'dfp-tab-count' }, String(historyTotal))
@@ -1171,7 +1287,7 @@ window.__ModuleLoader__.load({
             activeTab === 'detect' ? h('div', { className: 'dfp-card' },
               loading ? h('div', { className: 'dfp-empty' }, t('loading')) : h(React.Fragment, null,
                 h('div', { className: 'dfp-form' },
-                  h('div', { className: 'dfp-field' },
+                  h('div', { className: 'dfp-field dfp-field-wide' },
                     h('label', { htmlFor: 'dfp-provider' }, t('provider')),
                     h('select', {
                       id: 'dfp-provider',
@@ -1179,7 +1295,7 @@ window.__ModuleLoader__.load({
                       disabled: running || pendingAction,
                       onChange: event => setProvider(event.target.value),
                     }, providers.map(item => h('option', { key: item.id, value: item.id }, `${item.name} (${item.id})`)))),
-                  h('div', { className: 'dfp-field' },
+                  h('div', { className: 'dfp-field dfp-field-wide' },
                     h('label', { htmlFor: 'dfp-model' }, t('model')),
                     h('select', {
                       id: 'dfp-model',
@@ -1199,7 +1315,7 @@ window.__ModuleLoader__.load({
                     h('label', { htmlFor: 'dfp-parallel' }, t('parallel')),
                     h('select', { id: 'dfp-parallel', value: parallel, disabled: running || pendingAction, onChange: event => setParallel(Number(event.target.value)) },
                       [1, 2, 3].map(n => h('option', { key: n, value: n }, n)))),
-                  h('div', { className: 'dfp-field' },
+                  h('div', { className: 'dfp-field dfp-field-wide dfp-field-effort' },
                     h('label', { htmlFor: 'dfp-effort' }, t('effort')),
                     h('select', {
                       id: 'dfp-effort',
@@ -1218,12 +1334,6 @@ window.__ModuleLoader__.load({
                     disabled: running || pendingAction || modelsLoading || !provider || !model || !models.some(item => item.id === model) || !reference || retrying,
                     onClick: start,
                   }, running ? t('running') : job ? t('rerun') : t('start')),
-                  h('button', {
-                    className: 'dfp-btn',
-                    disabled: running || pendingAction || bankUpdating,
-                    title: t('bankUpdateHint'),
-                    onClick: updateBank,
-                  }, bankUpdating ? t('bankUpdating') : t('updateBankShort')),
                   running ? h('button', { className: 'dfp-btn', disabled: pendingAction || job?.status === 'cancelling', onClick: cancel },
                     job?.status === 'cancelling' ? t('cancelling') : t('cancel')) : null,
                   h('label', { className: 'dfp-check' },
@@ -1234,29 +1344,25 @@ window.__ModuleLoader__.load({
                       onChange: event => setIncludeReplies(event.target.checked),
                     }),
                     t('showReplies'))),
-                bankUpdate?.ok ? h('p', { className: 'dfp-note', role: 'status' }, bankUpdateSummary(bankUpdate.result)) : null,
-                bankUpdate && !bankUpdate.ok ? h('div', { className: 'dfp-error', role: 'alert' }, t('bankUpdateFailed', { error: bankUpdate.error })) : null,
-                !loading && !providers.length ? h('p', { className: 'dfp-note dfp-warn' }, t('noProvider')) : null,
-                !loading && provider && !modelsLoading && !models.length ? h('p', { className: 'dfp-note' }, t('noModels')) : null,
-                h('p', { className: 'dfp-note', style: { marginTop: '12px' } }, t('cost')),
-                reference ? h('p', { className: 'dfp-note' }, t('referenceSummary', { n: reference.models, date: formatDate(reference.built_at) }))
-                  : h('p', { className: 'dfp-note dfp-warn' }, `${t('referenceUnavailable')}${referenceError ? ` · ${referenceError}` : ''}`))) : null,
-            activeTab === 'detect' ? h(React.Fragment, null,
-            h('details', { className: 'dfp-card dfp-how' },
-              h('summary', null, t('usageTitle')),
-              h('ul', { className: 'dfp-usage-list' },
-                h('li', null, t('usagePanel')),
-                h('li', null, t('usageChat'))),
-              h('div', { className: 'dfp-chat-example' },
-                h('code', null, t('chatExample')),
-                h('button', { className: 'dfp-btn', onClick: copyChatPrompt }, copied ? t('copied') : t('copy')))),
-            h('details', { className: 'dfp-card dfp-how' },
-              h('summary', null, t('howTitle')),
-              h('ul', { className: 'dfp-usage-list' },
-                h('li', null, t('how1')),
-                h('li', null, t('how2')),
-                h('li', null, t('how3'))))) : null,
-            error ? h('div', { className: 'dfp-card dfp-error', role: 'alert' }, `${t('error')}: ${error}`) : null,
+                bankUpdate?.ok ? h('p', { className: 'dfp-note', role: 'status', style: { marginTop: '12px' } }, bankUpdateSummary(bankUpdate.result)) : null,
+                bankUpdate && !bankUpdate.ok ? h('div', { className: 'dfp-error', role: 'alert', style: { marginTop: '12px' } }, t('bankUpdateFailed', { error: bankUpdate.error })) : null,
+                !loading && !providers.length ? h('p', { className: 'dfp-note dfp-warn', style: { marginTop: '12px' } }, t('noProvider')) : null,
+                !loading && provider && !modelsLoading && !models.length ? h('p', { className: 'dfp-note', style: { marginTop: '12px' } }, t('noModels')) : null,
+                h('div', { className: 'dfp-form-foot' },
+                  h('div', { className: 'dfp-ref' },
+                    h('span', { className: `dfp-dot${reference ? '' : ' warn'}`, 'aria-hidden': 'true' }),
+                    reference
+                      ? h('span', null, t('referenceSummary', { n: reference.models, date: formatDate(reference.built_at) }))
+                      : h('span', { className: 'dfp-warn' }, `${t('referenceUnavailable')}${referenceError ? ` · ${referenceError}` : ''}`),
+                    h('button', {
+                      type: 'button',
+                      className: 'dfp-link',
+                      disabled: running || pendingAction || bankUpdating,
+                      title: t('bankUpdateHint'),
+                      onClick: updateBank,
+                    }, bankUpdating ? t('bankUpdating') : t('updateBankShort'))),
+                  h('p', { className: 'dfp-note' }, t('cost'))))) : null,
+            error ? h('div', { className: 'dfp-card dfp-error', role: 'alert' }, h('span', null, `${t('error')}: ${error}`)) : null,
             activeTab === 'history' ? h('section', { className: 'dfp-card dfp-history-card', 'aria-label': t('history') },
               h('div', { className: 'dfp-history-head' },
                 h('h2', { className: 'dfp-history-title' },
@@ -1336,7 +1442,7 @@ window.__ModuleLoader__.load({
                                     : null)),
                           h('button', {
                             type: 'button',
-                            className: 'dfp-btn dfp-btn-sm dfp-btn-danger',
+                            className: 'dfp-btn dfp-btn-sm dfp-btn-danger dfp-history-del',
                             disabled: pendingAction,
                             onClick: (event) => deleteHistoryEntry(item.id, event),
                           }, t('historyDelete'))))
@@ -1347,6 +1453,21 @@ window.__ModuleLoader__.load({
                 ? h('div', { ref: resultSectionRef, className: 'dfp-result-area' }, renderRun(false))
                 : null,
             activeTab === 'detect' ? h(React.Fragment, null,
+              h('div', { className: 'dfp-card dfp-help' },
+                h('details', { className: 'dfp-how' },
+                  h('summary', null, t('usageTitle')),
+                  h('ul', { className: 'dfp-usage-list' },
+                    h('li', null, t('usagePanel')),
+                    h('li', null, t('usageChat'))),
+                  h('div', { className: 'dfp-chat-example' },
+                    h('code', null, t('chatExample')),
+                    h('button', { className: 'dfp-btn dfp-btn-sm', onClick: copyChatPrompt }, copied ? t('copied') : t('copy')))),
+                h('details', { className: 'dfp-how' },
+                  h('summary', null, t('howTitle')),
+                  h('ul', { className: 'dfp-usage-list' },
+                    h('li', null, t('how1')),
+                    h('li', null, t('how2')),
+                    h('li', null, t('how3'))))),
               h('p', { className: 'dfp-note' }, t('closedSet')),
               // 前两条 notes（闭集、成本）已在页面上方说明，这里只保留本次检测特有的提示。
               (displayJob?.notes ?? []).slice(2).map((note, index) => h('p', { className: 'dfp-note', key: index }, note))) : null)))
