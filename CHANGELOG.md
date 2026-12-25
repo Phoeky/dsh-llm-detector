@@ -3,6 +3,29 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.6.0] - 2026-12-25
+
+### 新增
+
+- **「比对体检」页签与 `llm_quality_check` 工具（`lib/quality-probes.js`、`lib/quality-runner.js`、`lib/mmd.js`、`lib/routes.js`、`index.js`、`client.js`）**：
+  - 侧边栏改为四段式页签（检测 / 检测历史 / 模型指纹库 / 比对体检），新页签默认带红点角标，首次点击后消除并持久化。
+  - 纯双渠道 A/B 对比模式：高亮框出基准渠道栏并支持一键互换待测/基准渠道。
+  - 动态随机参数硬核探针集（`quick` 3 / `standard` 8 / `deep` 11），覆盖状态追踪（VM / 代码 / 字符串 / 逻辑约束）、严格 JSON 与词法约束、14 工具并行与拒调、拟真长文多跳/覆写 NIAH、循环复读检测。
+  - 无 `logprobs` 分布检验：新增 `T=0` 贪心轨迹分叉与 `T=1.0` MMD 500 次分层置换检验；支持 `maxVisibleChars` 提前截断、双侧交错调度与纯思考耗尽输出上限时自动直答提示重试。
+  - 综合评价改为调用基准模型生成中文 AI 解读，失败或不可用时自动回退至规则解读。
+  - 严格按探针 ID 配对计分与最低配对覆盖率门控，杜绝单侧失败扭曲 A/B 分差或证据不足误判“高度一致”；工具输出与面板明确区分独立评分与配对评分（新增 `paired_target_score`、`paired_reference_score`、`paired_probes`、`unpaired_probes`）。
+  - 温度参数处理透明化：开启 `reasoningEffort` 时仍显式发送 `temperature`；按 `(side, temperature)` 细粒度缓存拒绝状态，避免 `T=0` 被拒跳过可用的 `T=1` 采样；从全部请求统一聚合能力、Greedy、MMD 三类温度回退状态并透出至解读、面板与工具输出（新增 `temperature_fallback`、`temperature_fallback_scopes`）。
+- **数字指纹零成本 OOD 漂移信号（`lib/detector.js`、`lib/runner.js`、`index.js`、`client.js`）**：在指纹检测轮次结果中输出相对参考中心距离的 `shift_ratio` 与 `p95` 漂移等级，辅助发现分布异常偏移。
+
+### 变更
+
+- `lib/history.js` 与检测历史页签支持区分并筛选「指纹检测」与「比对体检」记录，支持展开回看体检快照。
+- 同步更新 `README.md`、`README.en.md`、`docs/DETAIL.md` 与 `locale/*.json`，补充比对体检使用说明与黑盒边界说明。
+
+### 测试
+
+- 新增 `scripts/mmd-test.mjs` 与 `scripts/quality-test.mjs`（覆盖配对计分门控、双口径展示对称、结论证据分级、按 `(side, temperature)` 细粒度缓存及仅能力模式温度回退汇总）；全部 11 项离线回归与 DSH 工具 Schema 子集校验通过。
+
 ## [1.5.1] - 2026-12-21
 
 ### 变更
