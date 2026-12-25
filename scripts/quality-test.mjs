@@ -840,7 +840,7 @@ assert.ok(computeReferenceDrift([[1, 50, 120, 200, 310, 42, 180, 290]], detector
       reference_reasoning_effort: 'high',
       parallel: 1,
     })
-    assert.equal(targetTempCalls, 1, '拒绝 temperature 后应在同侧缓存，后续调用不再重复触发拒绝重试')
+    assert.equal(targetTempCalls, 2, '按 (side, temperature) 缓存后，temperature=0 与 temperature=1 应各触发一次拒绝重试')
     assert.ok(refTemps.length > 0 && refTemps.every(t => typeof t === 'number'), '基准侧仍应显式发送 temperature')
     assert.equal(fbRun.greedy.temperature_fallback, true)
     assert.deepEqual(fbRun.greedy.temperature_fallback_sides, ['target'])
@@ -848,6 +848,10 @@ assert.ok(computeReferenceDrift([[1, 50, 120, 200, 310, 42, 180, 290]], detector
     assert.equal(fbRun.mmd.temperature_fallback, true)
     assert.deepEqual(fbRun.mmd.temperature_fallback_sides, ['target'])
     assert.equal(fbRun.mmd.reasoning_effort_active, true)
+    assert.equal(fbRun.temperature_status.any_fallback, true)
+    assert.equal(fbRun.temperature_status.greedy_fallback, true)
+    assert.equal(fbRun.temperature_status.mmd_fallback, true)
+    assert.equal(fbRun.temperature_status.capability_fallback, false)
     assert.ok(fbRun.items.filter(i => i.side === 'reference').every(i => i.temperature_applied === true))
     assert.ok(fbRun.items.filter(i => i.side === 'target').every(i => i.temperature_applied === false))
     const ruleInterp = buildQualityInterpretation({
@@ -857,6 +861,7 @@ assert.ok(computeReferenceDrift([[1, 50, 120, 200, 310, 42, 180, 290]], detector
       comparison: null,
       mmd: fbRun.mmd,
       greedy: fbRun.greedy,
+      temperatureStatus: fbRun.temperature_status,
       baselineDiff: null,
       status: 'complete',
     })
@@ -864,6 +869,305 @@ assert.ok(computeReferenceDrift([[1, 50, 120, 200, 310, 42, 180, 290]], detector
     fbRunner.dispose()
   } finally {
     await rm(tempRejectDir, { recursive: true, force: true })
+  }
+}
+
+// 7. review-ad6b7a3 回归测试：P1-01 / P2-01 / P2-02 / P2-03
+{
+  // P1-01：both 模式下 0 有效配对但 greedy/mmd 正常 → 不得误报“高度一致”或建议等效使用
+  const zeroCapGoodDist = buildQualityInterpretation({
+    compareScope: 'both',
+    targetSummary: null,
+    referenceSummary: null,
+    comparison: {
+      paired_target_score: null,
+      paired_reference_score: null,
+      score_delta: null,
+      regression_level: 'insufficient',
+      paired_probes: 0,
+      total_probes: 3,
+      unpaired_probes: 3,
+      target_only_failed: 2,
+      reference_only_failed: 1,
+      dimensions: [],
+    },
+    greedy: { verdict: 'identical', early_flip_rate: 0, mean_prefix_match_ratio: 1 },
+    mmd: { verdict: 'consistent', p_value: 0.42 },
+    status: 'complete',
+  })
+  assert.equal(zeroCapGoodDist.tone, 'neutral')
+  assert.doesNotMatch(zeroCapGoodDist.headline, /高度一致/)
+  assert.doesNotMatch(zeroCapGoodDist.advice, /可作为等效渠道使用/)
+  assert.ok(zeroCapGoodDist.headline.includes('配对不足'))
+
+  // both 模式下能力正常但分布不足 → 仍为 neutral
+  const goodCapNoDist = buildQualityInterpretation({
+    compareScope: 'both',
+    targetSummary: { overall_score: 100, dimensions: [] },
+    referenceSummary: { overall_score: 100, dimensions: [] },
+    comparison: {
+      paired_target_score: 100,
+      paired_reference_score: 100,
+      score_delta: 0,
+      regression_level: 'none',
+      paired_probes: 3,
+      total_probes: 3,
+      unpaired_probes: 0,
+      dimensions: [],
+    },
+    greedy: { verdict: 'insufficient' },
+    mmd: { verdict: 'insufficient' },
+    status: 'complete',
+  })
+  assert.equal(goodCapNoDist.tone, 'neutral')
+  assert.doesNotMatch(goodCapNoDist.advice, /可作为等效渠道使用/)
+
+  // capability 单范围模式下有效能力对比一致 → ok（并明确说明未运行分布检验）
+  const capOnlyOk = buildQualityInterpretation({
+    compareScope: 'capability',
+    targetSummary: { overall_score: 100, dimensions: [] },
+    referenceSummary: { overall_score: 100, dimensions: [] },
+    comparison: {
+      paired_target_score: 100,
+      paired_reference_score: 100,
+      score_delta: 0,
+      regression_level: 'none',
+      paired_probes: 3,
+      total_probes: 3,
+      unpaired_probes: 0,
+      dimensions: [],
+    },
+    mmd: null,
+    greedy: null,
+    status: 'complete',
+  })
+  assert.equal(capOnlyOk.tone, 'ok')
+  assert.match(capOnlyOk.headline, /未运行分布检验/)
+
+  // P2-01 + P2-03：通过 llm_quality_check 工具验证独立分/配对分双口径与仅能力模式温度回退
+  const revDir = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-rev-'))
+  const prevHist = process.env.DSH_LLM_DETECTOR_HISTORY_FILE
+  try {
+    process.env.DSH_LLM_DETECTOR_HISTORY_FILE = join(revDir, 'history.json')
+    const revProbes = generateQualityProbes({ preset: 'quick', seed: 2026 })
+    const solveExact = (opts) => {
+      const prompt = opts.messages[0].content[0].text
+      if (opts.system?.includes('量化审计专家')) {
+        return { text: JSON.stringify({ tone: 'neutral', headline: 'AI 测试结论', bullets: ['测试要点'], advice: '测试建议' }) }
+      }
+      // Match VM trace (probe 1), strict JSON hard (probe 2), tool parallel (probe 3)
+      if (prompt.includes('16-step deterministic virtual machine')) {
+        const init = /Initial: R0 = (\d+), R1 = (\d+), R2 = (\d+), M = \[([^\]]+)\]/.exec(prompt)
+        let R0 = Number(init[1]); let R1 = Number(init[2]); let R2 = Number(init[3])
+        const M = init[4].split(',').map(x => Number(x.trim()))
+        const s1 = /Step 1: R0 = R0 \+ M\[(\d+)\] \* (\d+)/.exec(prompt)
+        const s2 = /Step 2: R1 = \(R1 \+ R0 - (\d+)\) mod (\d+)/.exec(prompt)
+        const s3 = /Step 3: M\[(\d+)\] = M\[\d+\] \+ R1/.exec(prompt)
+        const s4 = /Step 4: if \(R1 mod 2 == 0\): R2 = R2 \+ M\[(\d+)\] \+ (\d+); else: R2 = R2 \* 2 \+ (\d+)/.exec(prompt)
+        const s5 = /Step 5: swap M\[(\d+)\] and M\[(\d+)\]/.exec(prompt)
+        const s7 = /Step 7: R0 = \(R0 XOR (\d+)\) \+ (\d+)/.exec(prompt)
+        const s10 = /R2 = \(R2 \+ M\[q\]\) mod (\d+)/.exec(prompt)
+        R0 += M[Number(s1[1])] * Number(s1[2])
+        const mod1 = Number(s2[2]); R1 = ((R1 + R0 - Number(s2[1])) % mod1 + mod1) % mod1
+        M[Number(s3[1])] += R1
+        R2 = R1 % 2 === 0 ? R2 + M[Number(s4[1])] + Number(s4[2]) : R2 * 2 + Number(s4[3])
+        const sa = Number(s5[1]); const sb = Number(s5[2]); [M[sa], M[sb]] = [M[sb], M[sa]]
+        const p = ((R2 % 5) + 5) % 5; M[p] += R0
+        R0 = (R0 ^ Number(s7[1])) + Number(s7[2])
+        R1 = R1 + Math.floor(M[0] / 2) - Math.floor(M[4] / 2)
+        if (M[2] > M[1]) M[2] -= R2; else M[1] += R1
+        const q = Math.abs(R1) % 5; const mod2 = Number(s10[1]); R2 = ((R2 + M[q]) % mod2 + mod2) % mod2
+        M[3] = ((M[3] + M[0] + R2) % 64 + 64) % 64
+        R0 = R0 - R1 + M[q]
+        R1 = ((R1 * 2 + R2) % 89 + 89) % 89
+        ;[M[0], M[3]] = [M[3], M[0]]
+        M[4] = M[4] + ((R0 % 11) + 11) % 11
+        const checksum = R0 * 3 + R1 * 5 + R2 * 7 + M.reduce((a, v, i) => a + v * (i + 1), 0)
+        return { text: JSON.stringify({ R0, R1, R2, M, checksum }) }
+      }
+      if (prompt.includes('"batch_id":')) {
+        const batchId = /"batch_id": "([^"]+)"/.exec(prompt)[1]
+        const count = Number(/EXACTLY (\d+) objects/.exec(prompt)[1])
+        const cats = [.../one of ([^,]+(?:, [^,]+){2}), and ALL/.exec(prompt)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]).sort()
+        const parity = /strictly (odd|even)/.exec(prompt)[1]
+        const range = /\[(\d+), (\d+)\]/.exec(prompt)
+        const min = Number(range[1]); const max = Number(range[2])
+        const valid = []
+        for (let s = min; s <= max; s++) if ((parity === 'odd' && s % 2 === 1) || (parity === 'even' && s % 2 === 0)) valid.push(s)
+        const records = Array.from({ length: count }, (_, i) => ({
+          id: `ITEM-${String(i + 1).padStart(2, '0')}`,
+          category: cats[i % cats.length],
+          score: valid[i % valid.length],
+        }))
+        records.sort((a, b) => a.category.localeCompare(b.category) || b.score - a.score || a.id.localeCompare(b.id))
+        const sc = records.map(r => r.score).sort((a, b) => a - b)
+        const mid = Math.floor(sc.length / 2)
+        const medianX2 = sc.length % 2 === 1 ? sc[mid] * 2 : sc[mid - 1] + sc[mid]
+        const cc = {}; for (const r of records) cc[r.category] = (cc[r.category] ?? 0) + 1
+        return {
+          text: JSON.stringify({
+            meta: { batch_id: batchId },
+            records,
+            summary: { count, total_score: sc.reduce((a, b) => a + b, 0), min_score: sc[0], max_score: sc[sc.length - 1], median_x2: medianX2, category_counts: cc },
+          }),
+        }
+      }
+      if (opts.tools && prompt.includes('in parallel')) {
+        if (opts.provider === 'ref') return { error: 'simulated ref failure' }
+        return { text: 'wrong answer without tool call' }
+      }
+      return { text: 'ok' }
+    }
+    assert.equal(revProbes.length, 3)
+
+    let capTemp0Rejects = 0
+    const revTools = []
+    const revProvided = new Map()
+    const revEffects = []
+    const revCtx = {
+      llm: {
+        listProviders: () => [{ id: 'target', name: 'Target' }, { id: 'ref', name: 'Ref' }],
+        listModels: async () => [{ id: 'm', name: 'M' }],
+        resolveModelInfo: async () => ({ id: 'm', context: { contextWindow: 64000 } }),
+        async *stream(opts) {
+          // P2-03: target rejects temperature === 0 on capability probes
+          if (opts.provider === 'target' && opts.temperature === 0) {
+            capTemp0Rejects++
+            yield { type: 'finish', reason: { kind: 'error', failure: { message: 'Unsupported parameter: temperature 0 is not supported' } } }
+            return
+          }
+          const reply = solveExact(opts)
+          if (reply.error) {
+            yield { type: 'finish', reason: { kind: 'error', failure: { message: reply.error } } }
+            return
+          }
+          if (reply.text) yield { type: 'text-delta', index: 0, text: reply.text }
+          yield { type: 'usage', usage: { inputTokens: 80, outputTokens: 20 } }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        },
+      },
+      tools: { register: (t) => revTools.push(t) },
+      provide(k, v) { revProvided.set(k, v); revCtx[k] = v },
+      get(k) { return revProvided.get(k) },
+      effect(fn) { revEffects.push(fn()) },
+    }
+    apply(revCtx)
+    const revQTool = revTools.find(t => t.name === 'llm_quality_check')
+    const revResult = await revQTool.execute({
+      action: 'compare',
+      preset: 'quick',
+      compare_scope: 'capability',
+      provider: 'target',
+      model: 'm',
+      reference_provider: 'ref',
+      reference_model: 'm',
+      parallel: 1,
+    }, {})
+    assert.equal(revResult.overall_score, 66.7)
+    assert.equal(revResult.reference_score, 100)
+    assert.equal(revResult.paired_target_score, 100)
+    assert.equal(revResult.paired_reference_score, 100)
+    assert.equal(revResult.score_delta, 0)
+    assert.equal(revResult.paired_probes, 2)
+    assert.equal(revResult.unpaired_probes, 1)
+    assert.equal(revResult.temperature_fallback, true)
+    assert.deepEqual(revResult.temperature_fallback_scopes, ['capability'])
+    assert.equal(capTemp0Rejects, 1, '能力探针拒绝 temperature=0 后应被缓存不再重复触发拒绝')
+    const revRendered = revQTool.output.render({}, revResult)[0].text
+    assert.match(revRendered, /配对待测 100 vs 配对基准 100/)
+    assert.match(revRendered, /能力探针/)
+    const capInterp = buildQualityInterpretation({
+      compareScope: 'capability',
+      targetSummary: { overall_score: 66.7, dimensions: [] },
+      referenceSummary: { overall_score: 100, dimensions: [] },
+      comparison: {
+        paired_target_score: 100,
+        paired_reference_score: 100,
+        score_delta: 0,
+        regression_level: 'none',
+        paired_probes: 2,
+        total_probes: 3,
+        unpaired_probes: 1,
+        target_only_failed: 0,
+        reference_only_failed: 1,
+        dimensions: [],
+      },
+      mmd: null,
+      greedy: null,
+      temperatureStatus: {
+        any_fallback: true,
+        fallback_sides: ['target'],
+        capability_fallback: true,
+        capability_fallback_sides: ['target'],
+        greedy_fallback: false,
+        greedy_fallback_sides: [],
+        mmd_fallback: false,
+        mmd_fallback_sides: [],
+        reasoning_effort_active: false,
+      },
+      status: 'complete',
+    })
+    assert.ok(capInterp.bullets.some(b => b.includes('能力探针') && b.includes('temperature')))
+
+    for (const d of revEffects.reverse()) { if (typeof d === 'function') d() }
+  } finally {
+    if (prevHist === undefined) delete process.env.DSH_LLM_DETECTOR_HISTORY_FILE
+    else process.env.DSH_LLM_DETECTOR_HISTORY_FILE = prevHist
+    await rm(revDir, { recursive: true, force: true })
+  }
+
+  // P2-02：仅拒绝 temperature=0、接受 temperature=1 的渠道 → MMD 仍应显式发送 T=1 且不回退
+  const splitTempDir = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-split-temp-'))
+  try {
+    const targetMmdTemps = []
+    let targetT0Rejects = 0
+    const splitRunner = createQualityRunner({
+      llm: {
+        listProviders: () => [{ id: 'target', name: 'Target' }, { id: 'ref', name: 'Ref' }],
+        listModels: async () => [{ id: 'm', name: 'M' }],
+        async *stream(opts) {
+          if (opts.provider === 'target' && opts.temperature === 0) {
+            targetT0Rejects++
+            yield { type: 'finish', reason: { kind: 'error', failure: { message: 'Unsupported parameter: temperature 0 is invalid' } } }
+            return
+          }
+          if (opts.provider === 'target' && opts.system?.includes('Answer concisely')) {
+            // MMD uses MMD_SYSTEM_PROMPT; capture temperature below
+          }
+          if (opts.provider === 'target' && !opts.system?.includes('量化审计专家') && opts.temperature === 1) {
+            targetMmdTemps.push(opts.temperature)
+          }
+          if (opts.system?.includes('量化审计专家')) {
+            yield { type: 'text-delta', index: 0, text: JSON.stringify({ tone: 'neutral', headline: '拆分温度测试', bullets: ['仅 T=0 回退'], advice: '检查配置' }) }
+            yield { type: 'finish', reason: { kind: 'stop' } }
+            return
+          }
+          yield { type: 'text-delta', index: 0, text: opts.provider === 'ref' ? 'one two three' : 'one two four' }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        },
+      },
+      get: () => undefined,
+    }, { history: createHistoryStore({ filePath: join(splitTempDir, 'h.json') }) })
+    const splitRun = await splitRunner.execute({
+      preset: 'quick',
+      compare_scope: 'distribution',
+      provider: 'target',
+      model: 'm',
+      reference_provider: 'ref',
+      reference_model: 'm',
+      parallel: 1,
+    })
+    assert.equal(targetT0Rejects, 1, 'target:0 应仅触发一次拒绝重试')
+    assert.ok(targetMmdTemps.length > 0 && targetMmdTemps.every(t => t === 1), 'T=0 被拒不应阻止 MMD 显式发送 T=1')
+    assert.equal(splitRun.greedy.temperature_fallback, true)
+    assert.equal(splitRun.mmd.temperature_fallback, false)
+    assert.equal(splitRun.temperature_status.greedy_fallback, true)
+    assert.equal(splitRun.temperature_status.mmd_fallback, false)
+    assert.ok(splitRun.items.filter(i => i.side === 'target' && i.kind === 'mmd').every(i => i.temperature_applied === true))
+    assert.ok(splitRun.items.filter(i => i.side === 'target' && i.kind === 'greedy').every(i => i.temperature_applied === false))
+    splitRunner.dispose()
+  } finally {
+    await rm(splitTempDir, { recursive: true, force: true })
   }
 }
 

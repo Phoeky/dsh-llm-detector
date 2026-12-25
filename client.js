@@ -236,8 +236,10 @@ window.__ModuleLoader__.load({
         qVerdictAdvice: '建议',
         qBaselineDiff: '较上次同模型',
         qCompareDelta: 'A/B 分差（待测 - 基准）',
+        qPairedPair: '配对 {target} vs {ref}',
         qUnpairedTag: '配对 {paired}/{total} 题，{unpaired} 题未配对',
         qTempFallbackWarn: '温度回退：{sides} 渠道拒绝了 temperature 参数，本次采样使用上游默认温度。',
+        qCapTempFallbackWarn: '温度回退：{sides} 渠道在能力探针阶段拒绝了 temperature 参数，本次能力探针使用上游默认温度。',
         qTempReasoningNote: '已显式携带目标 temperature 参数（开启 reasoningEffort 的渠道仍可能按上游策略忽略温度）。',
         qDimensions: '分维度评分',
         qProbesTarget: '待测探针明细',
@@ -482,8 +484,10 @@ window.__ModuleLoader__.load({
         qVerdictAdvice: 'Advice',
         qBaselineDiff: 'vs previous run',
         qCompareDelta: 'A/B delta (target - ref)',
+        qPairedPair: 'paired {target} vs {ref}',
         qUnpairedTag: 'Paired {paired}/{total}, {unpaired} unpaired',
         qTempFallbackWarn: 'Temperature fallback: {sides} rejected temperature; using provider default.',
+        qCapTempFallbackWarn: 'Temperature fallback: {sides} rejected temperature during capability probes; using provider default.',
         qTempReasoningNote: 'Explicit temperature was sent (providers with reasoningEffort may still ignore it upstream).',
         qDimensions: 'Dimension scores',
         qProbesTarget: 'Target probes',
@@ -1207,7 +1211,13 @@ window.__ModuleLoader__.load({
                   ? stat(t('qBaselineDiff'), fmtSigned(qJob.baseline_diff.score_delta), qJob.baseline_diff.score_delta < -5 ? 'dfp-bad' : 'dfp-ok')
                   : null,
                 Number.isFinite(comp?.score_delta)
-                  ? stat(t('qCompareDelta'), `${fmtSigned(comp.score_delta)} (ref ${comp.paired_reference_score ?? refSum?.overall_score ?? '—'})`, comp.score_delta <= -15 ? 'dfp-bad' : comp.score_delta <= -5 ? 'dfp-warn' : 'dfp-ok')
+                  ? stat(
+                      t('qCompareDelta'),
+                      comp.unpaired_probes > 0 && Number.isFinite(comp.paired_target_score)
+                        ? `${fmtSigned(comp.score_delta)} (${t('qPairedPair', { target: comp.paired_target_score, ref: comp.paired_reference_score })})`
+                        : `${fmtSigned(comp.score_delta)} (ref ${comp.paired_reference_score ?? refSum?.overall_score ?? '—'})`,
+                      comp.score_delta <= -15 ? 'dfp-bad' : comp.score_delta <= -5 ? 'dfp-warn' : 'dfp-ok',
+                    )
                   : null,
                 qJob.greedy && Number.isFinite(qJob.greedy.early_flip_rate)
                   ? stat(t('qGreedyFlipRate'), `${(qJob.greedy.early_flip_rate * 100).toFixed(1)}% (${t(greedyLabelKey(qJob.greedy.verdict))})`, qJob.greedy.verdict === 'divergent' ? 'dfp-bad' : qJob.greedy.verdict === 'minor_flip' ? 'dfp-warn' : 'dfp-ok')
@@ -1241,10 +1251,21 @@ window.__ModuleLoader__.load({
           targetSum?.dimensions?.length ? h('section', { className: 'dfp-round' },
             h('div', { className: 'dfp-round-head' },
               h('div', { className: 'dfp-round-title' }, t('qDimensions'))),
+            qJob.temperature_status?.capability_fallback
+              ? h('p', { className: 'dfp-note', style: { padding: '8px 18px 0', color: 'var(--dsw-alias-state-warn-primary)' } },
+                  t('qCapTempFallbackWarn', {
+                    sides: (qJob.temperature_status.capability_fallback_sides || []).map(s => s === 'reference' ? t('qSideRef') : t('qSideTarget')).join(' / ') || '—',
+                  }))
+              : null,
             h('div', { className: 'dfp-dim-grid' },
               targetSum.dimensions.map(dim => {
                 const c = compMap.get(dim.category)
                 const tone = dim.score === null ? '' : dim.score >= 85 ? 'ok' : dim.score >= 65 ? 'warn' : 'bad'
+                const deltaLabel = Number.isFinite(c?.delta)
+                  ? (Number.isFinite(c.target_score) && c.target_score !== dim.score
+                      ? `${t('qPairedPair', { target: c.target_score, ref: c.reference_score })} · Δ${fmtSigned(c.delta)}`
+                      : `Δ${fmtSigned(c.delta)}`)
+                  : ''
                 return h('div', { key: dim.category, className: 'dfp-dim-card' },
                   h('div', { className: 'dfp-dim-top' },
                     h('span', { className: 'dfp-dim-name' }, dim.label),
@@ -1253,7 +1274,7 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'dfp-meta' }, [
                     `${dim.passed}/${dim.total}`,
                     dim.unsupported ? `${t('qStateUnsupported')} ${dim.unsupported}` : '',
-                    Number.isFinite(c?.delta) ? `Δ${fmtSigned(c.delta)}` : '',
+                    deltaLabel,
                   ].filter(Boolean).join(' · ')))
               }))) : null,
           qJob.greedy ? h(GreedyView, { greedy: qJob.greedy, items: qJob.items, running, onRetry, busy }) : null,
