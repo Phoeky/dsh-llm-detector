@@ -484,6 +484,9 @@ export function apply(ctx) {
           score_delta: { oneOf: [{ type: 'number' }, { type: 'null' }] },
           regression_level: { type: 'string' },
           reference_score: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          paired_probes: { type: 'integer' },
+          unpaired_probes: { type: 'integer' },
+          temperature_fallback: { type: 'boolean' },
           mmd_verdict: { type: 'string' },
           mmd_p_value: { oneOf: [{ type: 'number' }, { type: 'null' }] },
           mmd2: { oneOf: [{ type: 'number' }, { type: 'null' }] },
@@ -577,7 +580,15 @@ export function apply(ctx) {
         }
         if (value.mode === 'compare' && Number.isFinite(value.score_delta)) {
           const sign = value.score_delta >= 0 ? '+' : ''
-          lines.push(`A/B 分差（待测 - 基准）：${sign}${value.score_delta} 分（基准 ${value.reference_score ?? '—'}，退化分级：${value.regression_level}）`)
+          const pairInfo = value.paired_probes > 0 || value.unpaired_probes > 0
+            ? `，配对 ${value.paired_probes}${value.unpaired_probes > 0 ? `，未配对 ${value.unpaired_probes}` : ''}`
+            : ''
+          lines.push(`A/B 分差（待测 - 基准）：${sign}${value.score_delta} 分（基准 ${value.reference_score ?? '—'}，退化分级：${value.regression_level}${pairInfo}）`)
+        } else if (value.mode === 'compare' && value.unpaired_probes > 0) {
+          lines.push(`A/B 配对探针不足（配对 ${value.paired_probes}，未配对 ${value.unpaired_probes}），已跳过分差计算。`)
+        }
+        if (value.temperature_fallback) {
+          lines.push('注意：上游渠道拒绝了 temperature 参数，分布/贪心采样已回退至上游默认温度。')
         }
         if (value.mmd_verdict) {
           lines.push(`MMD 分布检验：${value.mmd_verdict}（p=${value.mmd_p_value ?? '—'}，MMD²=${value.mmd2 ?? '—'}）`)
@@ -642,6 +653,9 @@ export function apply(ctx) {
           score_delta: null,
           regression_level: '',
           reference_score: null,
+          paired_probes: 0,
+          unpaired_probes: 0,
+          temperature_fallback: false,
           mmd_verdict: '',
           mmd_p_value: null,
           mmd2: null,
@@ -724,7 +738,10 @@ export function apply(ctx) {
         tokens_per_second: snap.summary.tokens_per_second,
         score_delta: snap.summary.score_delta,
         regression_level: snap.summary.regression_level,
-        reference_score: snap.reference_summary?.overall_score ?? null,
+        reference_score: snap.comparison?.paired_reference_score ?? snap.reference_summary?.overall_score ?? null,
+        paired_probes: snap.comparison?.paired_probes ?? 0,
+        unpaired_probes: snap.comparison?.unpaired_probes ?? 0,
+        temperature_fallback: Boolean(snap.greedy?.temperature_fallback || snap.mmd?.temperature_fallback),
         mmd_verdict: snap.summary.mmd_verdict,
         mmd_p_value: snap.summary.mmd_p_value,
         mmd2: snap.mmd?.mmd2 ?? null,

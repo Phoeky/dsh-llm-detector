@@ -236,6 +236,9 @@ window.__ModuleLoader__.load({
         qVerdictAdvice: '建议',
         qBaselineDiff: '较上次同模型',
         qCompareDelta: 'A/B 分差（待测 - 基准）',
+        qUnpairedTag: '配对 {paired}/{total} 题，{unpaired} 题未配对',
+        qTempFallbackWarn: '温度回退：{sides} 渠道拒绝了 temperature 参数，本次采样使用上游默认温度。',
+        qTempReasoningNote: '已显式携带目标 temperature 参数（开启 reasoningEffort 的渠道仍可能按上游策略忽略温度）。',
         qDimensions: '分维度评分',
         qProbesTarget: '待测探针明细',
         qProbesRef: '基准探针明细',
@@ -479,6 +482,9 @@ window.__ModuleLoader__.load({
         qVerdictAdvice: 'Advice',
         qBaselineDiff: 'vs previous run',
         qCompareDelta: 'A/B delta (target - ref)',
+        qUnpairedTag: 'Paired {paired}/{total}, {unpaired} unpaired',
+        qTempFallbackWarn: 'Temperature fallback: {sides} rejected temperature; using provider default.',
+        qTempReasoningNote: 'Explicit temperature was sent (providers with reasoningEffort may still ignore it upstream).',
         qDimensions: 'Dimension scores',
         qProbesTarget: 'Target probes',
         qProbesRef: 'Reference probes',
@@ -1057,6 +1063,14 @@ window.__ModuleLoader__.load({
                 ? h(React.Fragment, null, h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }), t('qDistSampling', { done: stats.done, total: stats.total }))
                 : `${t(greedyLabelKey(greedy.verdict))}${Number.isFinite(greedy.early_flip_rate) ? ` · ${t('qGreedyFlipRate')} ${fmtPct(greedy.early_flip_rate)}` : ''}`)),
           explainKey ? h('p', { className: 'dfp-note', style: { padding: '10px 18px 0' } }, t(explainKey)) : null,
+          greedy.temperature_fallback
+            ? h('p', { className: 'dfp-note', style: { padding: '8px 18px 0', color: 'var(--dsw-alias-state-warn-primary)' } },
+                t('qTempFallbackWarn', {
+                  sides: (greedy.temperature_fallback_sides || []).map(s => s === 'reference' ? t('qSideRef') : t('qSideTarget')).join(' / ') || '—',
+                }))
+            : (greedy.reasoning_effort_active
+                ? h('p', { className: 'dfp-note', style: { padding: '8px 18px 0' } }, t('qTempReasoningNote'))
+                : null),
           (greedy.verdict === 'insufficient' || stats.failed > 0) && stats.total > 0
             ? h('div', { className: 'dfp-details', style: { borderTop: 'none', paddingTop: '10px', paddingBottom: '12px' } },
                 h('div', { className: 'dfp-details-grid', style: { marginTop: 0, alignItems: 'center' } },
@@ -1103,6 +1117,14 @@ window.__ModuleLoader__.load({
                 ? h(React.Fragment, null, h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }), t('qDistSampling', { done: stats.done, total: stats.total }))
                 : `${t(mmdLabelKey(mmd.verdict))}${Number.isFinite(mmd.p_value) ? ` · p=${mmd.p_value}` : ''}`)),
           explainKey ? h('p', { className: 'dfp-note', style: { padding: '10px 18px 0' } }, t(explainKey)) : null,
+          mmd.temperature_fallback
+            ? h('p', { className: 'dfp-note', style: { padding: '8px 18px 0', color: 'var(--dsw-alias-state-warn-primary)' } },
+                t('qTempFallbackWarn', {
+                  sides: (mmd.temperature_fallback_sides || []).map(s => s === 'reference' ? t('qSideRef') : t('qSideTarget')).join(' / ') || '—',
+                }))
+            : (mmd.reasoning_effort_active
+                ? h('p', { className: 'dfp-note', style: { padding: '8px 18px 0' } }, t('qTempReasoningNote'))
+                : null),
           (mmd.verdict === 'insufficient' || stats.failed > 0) && stats.total > 0
             ? h('div', { className: 'dfp-details', style: { borderTop: 'none', paddingTop: '10px', paddingBottom: '12px' } },
                 h('div', { className: 'dfp-details-grid', style: { marginTop: 0, alignItems: 'center' } },
@@ -1175,6 +1197,9 @@ window.__ModuleLoader__.load({
                 targetSum?.repetition_loop_detected ? h('span', { className: 'dfp-tag dfp-tag-bad' }, t('qLoopFlag')) : null,
                 comp?.regression_level && regLabelKey(comp.regression_level)
                   ? h('span', { className: `dfp-tag ${riskTagClass(comp.regression_level)}` }, t(regLabelKey(comp.regression_level)))
+                  : null,
+                comp?.unpaired_probes > 0
+                  ? h('span', { className: 'dfp-tag dfp-tag-warn' }, t('qUnpairedTag', { paired: comp.paired_probes, total: comp.total_probes, unpaired: comp.unpaired_probes }))
                   : null),
               h('div', { className: 'dfp-stats' },
                 targetSum ? stat(t('qPassCount'), `${summary.passed_probes}/${summary.total_scorable}`) : null,
@@ -1182,7 +1207,7 @@ window.__ModuleLoader__.load({
                   ? stat(t('qBaselineDiff'), fmtSigned(qJob.baseline_diff.score_delta), qJob.baseline_diff.score_delta < -5 ? 'dfp-bad' : 'dfp-ok')
                   : null,
                 Number.isFinite(comp?.score_delta)
-                  ? stat(t('qCompareDelta'), `${fmtSigned(comp.score_delta)} (ref ${refSum?.overall_score ?? '—'})`, comp.score_delta <= -15 ? 'dfp-bad' : comp.score_delta <= -5 ? 'dfp-warn' : 'dfp-ok')
+                  ? stat(t('qCompareDelta'), `${fmtSigned(comp.score_delta)} (ref ${comp.paired_reference_score ?? refSum?.overall_score ?? '—'})`, comp.score_delta <= -15 ? 'dfp-bad' : comp.score_delta <= -5 ? 'dfp-warn' : 'dfp-ok')
                   : null,
                 qJob.greedy && Number.isFinite(qJob.greedy.early_flip_rate)
                   ? stat(t('qGreedyFlipRate'), `${(qJob.greedy.early_flip_rate * 100).toFixed(1)}% (${t(greedyLabelKey(qJob.greedy.verdict))})`, qJob.greedy.verdict === 'divergent' ? 'dfp-bad' : qJob.greedy.verdict === 'minor_flip' ? 'dfp-warn' : 'dfp-ok')

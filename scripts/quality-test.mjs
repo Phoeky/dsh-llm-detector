@@ -27,7 +27,13 @@ import { loadData } from '../lib/data.js'
 import { analyze, computeReferenceDrift } from '../lib/detector.js'
 import { createHistoryStore } from '../lib/history.js'
 import { generateQualityProbes, gradeProbe, summarizeQualityResults } from '../lib/quality-probes.js'
-import { createQualityRunner, generateAiInterpretation, streamProbeCall } from '../lib/quality-runner.js'
+import {
+  buildPairedComparison,
+  buildQualityInterpretation,
+  createQualityRunner,
+  generateAiInterpretation,
+  streamProbeCall,
+} from '../lib/quality-runner.js'
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -712,5 +718,153 @@ const fpAnalysis = analyze([
 ], detector, models)
 assert.ok(fpAnalysis.drift && Number.isFinite(fpAnalysis.drift.shift_ratio))
 assert.ok(computeReferenceDrift([[1, 50, 120, 200, 310, 42, 180, 290]], detector, 0))
+
+// 6. 审查问题回归测试：按探针 ID 严格配对、单侧失败不扭曲分差、reasoningEffort 下 temperature 显式发送与回退标记
+{
+  // P1 #1：两侧各自仅 1 题成功且题号不对应 → 绝不能给出“高度一致”或 score_delta: 0
+  const mismatched = buildPairedComparison(
+    [
+      { kind: 'probe', probeId: 'A', category: 'reasoning_trace', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+      { kind: 'probe', probeId: 'B', category: 'format_strict', weight: 1, state: 'failed', grade: { status: 'failed', score: null, passed: null } },
+    ],
+    [
+      { kind: 'probe', probeId: 'A', category: 'reasoning_trace', weight: 1, state: 'failed', grade: { status: 'failed', score: null, passed: null } },
+      { kind: 'probe', probeId: 'B', category: 'format_strict', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+    ],
+  )
+  assert.equal(mismatched.paired_probes, 0)
+  assert.equal(mismatched.unpaired_probes, 2)
+  assert.equal(mismatched.target_only_failed, 1)
+  assert.equal(mismatched.reference_only_failed, 1)
+  assert.equal(mismatched.score_delta, null)
+  assert.equal(mismatched.regression_level, 'insufficient')
+  assert.equal(mismatched.paired_target_score, null)
+  assert.equal(mismatched.paired_reference_score, null)
+  const mismatchedInterp = buildQualityInterpretation({
+    compareScope: 'both',
+    targetSummary: summarizeQualityResults([
+      { category: 'reasoning_trace', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+    ]),
+    referenceSummary: summarizeQualityResults([
+      { category: 'format_strict', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+    ]),
+    comparison: mismatched,
+    mmd: { verdict: 'insufficient' },
+    greedy: { verdict: 'insufficient' },
+    status: 'complete',
+  })
+  assert.equal(mismatchedInterp.tone, 'neutral')
+  assert.doesNotMatch(mismatchedInterp.headline, /高度一致/)
+  assert.ok(mismatchedInterp.bullets.some(b => b.includes('未配对')))
+
+  // P1 #2：单侧难题失败（待测 vm_trace 失败，基准得 0.2；其余两题双方均为 1.0）→ 仅在配对 2 题上算分差
+  const singleSideFail = buildPairedComparison(
+    [
+      { kind: 'probe', probeId: 'vm_trace', category: 'reasoning_trace', weight: 1, state: 'failed', grade: { status: 'failed', score: null, passed: null } },
+      { kind: 'probe', probeId: 'format', category: 'format_strict', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+      { kind: 'probe', probeId: 'tool', category: 'tool_calling', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+    ],
+    [
+      { kind: 'probe', probeId: 'vm_trace', category: 'reasoning_trace', weight: 1, state: 'complete', grade: { status: 'complete', score: 0.2, passed: false } },
+      { kind: 'probe', probeId: 'format', category: 'format_strict', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+      { kind: 'probe', probeId: 'tool', category: 'tool_calling', weight: 1, state: 'complete', grade: { status: 'complete', score: 1, passed: true } },
+    ],
+  )
+  assert.equal(singleSideFail.paired_probes, 2)
+  assert.equal(singleSideFail.total_probes, 3)
+  assert.equal(singleSideFail.unpaired_probes, 1)
+  assert.equal(singleSideFail.target_only_failed, 1)
+  assert.equal(singleSideFail.reference_only_failed, 0)
+  assert.equal(singleSideFail.paired_target_score, 100)
+  assert.equal(singleSideFail.paired_reference_score, 100)
+  assert.equal(singleSideFail.score_delta, 0)
+  assert.equal(singleSideFail.regression_level, 'none')
+
+  // P2 #3a：开启 reasoningEffort 时若上游支持 temperature，应照常发送 temperature 并标记 temperatureApplied=true
+  const seenTemps = []
+  const acceptTempRes = await streamProbeCall({
+    llm: {
+      async *stream(opts) {
+        seenTemps.push(opts.temperature)
+        yield { type: 'text-delta', index: 0, text: 'ok' }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      },
+    },
+    provider: 'p',
+    model: 'r1',
+    prompt: 'hi',
+    temperature: 0,
+    reasoningEffort: 'high',
+  })
+  assert.deepEqual(seenTemps, [0])
+  assert.equal(acceptTempRes.temperatureApplied, true)
+  assert.equal(acceptTempRes.temperatureFallback, false)
+
+  // P2 #3b：runner 中某侧拒绝 temperature 时只回退并按侧缓存，greedy 与 mmd 均显式标记 temperature_fallback
+  const tempRejectDir = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-temp-fb-'))
+  try {
+    let targetTempCalls = 0
+    const refTemps = []
+    const fbRunner = createQualityRunner({
+      llm: {
+        listProviders: () => [{ id: 'target', name: 'Target' }, { id: 'ref', name: 'Ref' }],
+        listModels: async () => [{ id: 'm', name: 'M' }],
+        async *stream(opts) {
+          if (opts.provider === 'target' && opts.temperature !== undefined) {
+            targetTempCalls++
+            yield { type: 'finish', reason: { kind: 'error', failure: { message: 'Unsupported parameter: temperature is not supported' } } }
+            return
+          }
+          if (opts.provider === 'ref' && !opts.system?.includes('量化审计专家')) {
+            refTemps.push(opts.temperature)
+          }
+          if (opts.system?.includes('量化审计专家')) {
+            yield { type: 'text-delta', index: 0, text: JSON.stringify({ tone: 'warn', headline: '温度回退测试', bullets: ['已标记回退'], advice: '检查配置' }) }
+            yield { type: 'finish', reason: { kind: 'stop' } }
+            return
+          }
+          yield { type: 'text-delta', index: 0, text: opts.provider === 'ref' ? 'alpha beta gamma' : 'alpha beta delta' }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        },
+      },
+      get: () => undefined,
+    }, { history: createHistoryStore({ filePath: join(tempRejectDir, 'h.json') }) })
+    const fbRun = await fbRunner.execute({
+      preset: 'quick',
+      compare_scope: 'distribution',
+      provider: 'target',
+      model: 'm',
+      reference_provider: 'ref',
+      reference_model: 'm',
+      reasoning_effort: 'high',
+      reference_reasoning_effort: 'high',
+      parallel: 1,
+    })
+    assert.equal(targetTempCalls, 1, '拒绝 temperature 后应在同侧缓存，后续调用不再重复触发拒绝重试')
+    assert.ok(refTemps.length > 0 && refTemps.every(t => typeof t === 'number'), '基准侧仍应显式发送 temperature')
+    assert.equal(fbRun.greedy.temperature_fallback, true)
+    assert.deepEqual(fbRun.greedy.temperature_fallback_sides, ['target'])
+    assert.equal(fbRun.greedy.reasoning_effort_active, true)
+    assert.equal(fbRun.mmd.temperature_fallback, true)
+    assert.deepEqual(fbRun.mmd.temperature_fallback_sides, ['target'])
+    assert.equal(fbRun.mmd.reasoning_effort_active, true)
+    assert.ok(fbRun.items.filter(i => i.side === 'reference').every(i => i.temperature_applied === true))
+    assert.ok(fbRun.items.filter(i => i.side === 'target').every(i => i.temperature_applied === false))
+    const ruleInterp = buildQualityInterpretation({
+      compareScope: 'distribution',
+      targetSummary: null,
+      referenceSummary: null,
+      comparison: null,
+      mmd: fbRun.mmd,
+      greedy: fbRun.greedy,
+      baselineDiff: null,
+      status: 'complete',
+    })
+    assert.ok(ruleInterp.bullets.some(b => b.includes('temperature') && b.includes('默认温度')))
+    fbRunner.dispose()
+  } finally {
+    await rm(tempRejectDir, { recursive: true, force: true })
+  }
+}
 
 console.log('QUALITY TEST PASS')
