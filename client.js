@@ -15,6 +15,7 @@ window.__ModuleLoader__.load({
         provider: '渠道',
         model: '模型',
         detectTab: '检测',
+        qualityTab: '比对体检',
         historyTab: '检测历史',
         bankTab: '模型指纹库',
         bankLoading: '正在加载模型指纹库…',
@@ -159,6 +160,96 @@ window.__ModuleLoader__.load({
         progressLabel: '总进度',
         helpTitle: '使用说明',
         bankFamilyCount: '{n} 个',
+        driftLabel: '参考簇偏离度',
+        driftNormal: '正常（P95 内）',
+        driftElevated: '轻度偏移',
+        driftHigh: '显著偏离',
+        historyFilterAll: '全部',
+        historyFilterFingerprint: '指纹检测',
+        historyFilterQuality: '比对体检',
+        historyModeCompare: 'A/B 对比',
+        qModeCompare: 'A/B 渠道对比',
+        qPreset: '体检档位',
+        qPresetQuick: '快速',
+        qPresetStandard: '标准',
+        qPresetDeep: '深度',
+        qScope: '对比范围',
+        qScopeBoth: '能力 + 分布（推荐）',
+        qScopeCap: '仅能力探针',
+        qScopeDist: '仅分布与贪心',
+        qRefProvider: '基准渠道',
+        qRefModel: '基准模型',
+        qRefEffort: '基准思考强度',
+        qTargetSection: '待测渠道',
+        qTargetBadge: 'TARGET',
+        qTargetDesc: '疑似量化或待验证的渠道',
+        qRefSection: '基准渠道',
+        qRefBadge: 'BASELINE',
+        qRefDesc: '请选择官方满血或可信对照渠道',
+        qSwapRoutes: '互换待测与基准',
+        qSameRouteHint: '当前基准与待测相同，建议切换为官方满血渠道以检测量化或替换偏移。',
+        qEstimateCalls: '预计请求：{n} 次（{detail} + 1 次基准模型 AI 解读）',
+        qEstimateBoth: '能力探针 {cap} + 分布/贪心 {dist}',
+        qEstimateCap: '能力探针 {cap}',
+        qEstimateDist: '分布/贪心 {dist}',
+        qStart: '开始比对',
+        qRunning: '比对中…',
+        qRerun: '重新比对',
+        qInterpreting: '正在由基准模型生成 AI 解读…',
+        qVerdictAiBadge: 'AI 解读 · {model}',
+        qVerdictRuleBadge: '规则解读',
+        qEmpty: '在左侧选择待测渠道、在右侧高亮框内选择官方满血/可信基准渠道，点击“开始体检”即可执行 A/B 能力对比、T=0 贪心轨迹分叉与 MMD 分布检验。',
+        qScoreLabel: '综合健康分',
+        qRiskHealthy: '健康',
+        qRiskWarning: '轻度预警',
+        qRiskDegraded: '疑似退化',
+        qRiskInsufficient: '样本不足',
+        qRegNone: '无明显退化',
+        qRegMild: '轻度掉点',
+        qRegSevere: '严重退化',
+        qMmdTitle: 'MMD 分布一致性检验（无 logprobs）',
+        qMmdConsistent: '分布一致',
+        qMmdMildDrift: '轻度漂移',
+        qMmdDivergent: '分布显著偏离',
+        qMmdInsufficient: '样本不足',
+        qMmdHint: '基于纯文本字符串核与 500 次分层置换检验。p < 0.01 为显著偏离，p < 0.05 为轻度漂移。',
+        qGreedyTitle: 'T=0 贪心轨迹分叉检验',
+        qGreedyHint: '相同模型在 T=0 下输出应高度一致；轻/中度量化引起的微小 logit 扰动会触发早期 top-1 token 翻转与后续分叉。',
+        qGreedyIdentical: '轨迹一致',
+        qGreedyMinorFlip: '轻度分叉',
+        qGreedyDivergent: '显著分叉',
+        qGreedyInsufficient: '样本不足',
+        qDistSampling: '采样中… {done}/{total}',
+        qDistCounts: '待测 {tDone}/{tTotal} · 基准 {rDone}/{rTotal} · 失败 {failed}',
+        qDistRetryFailed: '重试失败样本',
+        qGreedyFlipRate: '早期翻转率',
+        qGreedyPrefix: '前缀一致率',
+        qGreedyExact: '完全一致',
+        qGreedyDiffAt: '首差异 @{pos}',
+        qGreedyExplainIdentical: '解读：确定性解码路径高度一致，未见明显量化引起的 top-1 翻转。',
+        qGreedyExplainMinor: '解读：存在少量 token 翻转，但主体轨迹接近（常见于不同推理框架或轻度量化）。',
+        qGreedyExplainDivergent: '解读：早期即出现高频 top-1 翻转，两渠道底层 logit 排序差异显著。',
+        qMmdExplainConsistent: '解读：统计学上未检出显著分布差异（p ≥ 0.05）。',
+        qMmdExplainMild: '解读：存在轻度统计分布漂移（0.01 ≤ p < 0.05），建议结合贪心翻转率判断。',
+        qMmdExplainDivergent: '解读：统计学上拒绝「两渠道同分布」假设（p < 0.01），疑似存在量化或后端差异。',
+        qVerdictTitle: '综合评价',
+        qVerdictAdvice: '建议',
+        qBaselineDiff: '较上次同模型',
+        qCompareDelta: 'A/B 分差（待测 - 基准）',
+        qDimensions: '分维度评分',
+        qProbesTarget: '待测探针明细',
+        qProbesRef: '基准探针明细',
+        qStateUnsupported: '不支持',
+        qToolCalls: '工具调用',
+        qLoopFlag: '检测到复读/循环',
+        qNiahRecall: '长文召回',
+        qPassCount: '探针通过',
+        qHelpTitle: '降智体检说明与黑盒边界',
+        qHelp1: '所有题目在每次运行时动态随机生成参数，避免中转站缓存或背题；全程本地 JS 确定性判分。',
+        qHelp2: '黑盒检测无法报出服务端具体量化格式（如 AWQ-4bit / Q4_K_M / FP8），仅反映能力退化信号与分布偏移。',
+        qHelp3: '不同推理框架（vLLM / SGLang）、硬件架构或系统提示词本就可能带来轻微分布差异，建议结合分差与 MMD p-value 综合判断。',
+        qSideTarget: '待测',
+        qSideRef: '基准',
       },
       en: {
         tabLabel: 'Model fingerprint',
@@ -167,6 +258,7 @@ window.__ModuleLoader__.load({
         provider: 'Provider',
         model: 'Model',
         detectTab: 'Detection',
+        qualityTab: 'A/B check',
         historyTab: 'History',
         bankTab: 'Model fingerprint bank',
         bankLoading: 'Loading the model fingerprint bank…',
@@ -311,6 +403,96 @@ window.__ModuleLoader__.load({
         progressLabel: 'Overall progress',
         helpTitle: 'Help',
         bankFamilyCount: '{n}',
+        driftLabel: 'Reference cluster drift',
+        driftNormal: 'Normal (within P95)',
+        driftElevated: 'Mild shift',
+        driftHigh: 'High shift',
+        historyFilterAll: 'All',
+        historyFilterFingerprint: 'Fingerprint',
+        historyFilterQuality: 'A/B check',
+        historyModeCompare: 'A/B',
+        qModeCompare: 'A/B compare',
+        qPreset: 'Preset',
+        qPresetQuick: 'Quick',
+        qPresetStandard: 'Standard',
+        qPresetDeep: 'Deep',
+        qScope: 'Compare scope',
+        qScopeBoth: 'Capability + distribution',
+        qScopeCap: 'Capability only',
+        qScopeDist: 'Distribution & greedy',
+        qRefProvider: 'Reference provider',
+        qRefModel: 'Reference model',
+        qRefEffort: 'Reference effort',
+        qTargetSection: 'Target channel',
+        qTargetBadge: 'TARGET',
+        qTargetDesc: 'Route under test or suspected of quantization',
+        qRefSection: 'Reference baseline',
+        qRefBadge: 'BASELINE',
+        qRefDesc: 'Pick an official full-precision or trusted route',
+        qSwapRoutes: 'Swap target and reference',
+        qSameRouteHint: 'Reference matches target right now; pick an official baseline to detect quantization drift.',
+        qEstimateCalls: 'Estimated calls: {n} ({detail} + 1 AI summary)',
+        qEstimateBoth: 'probes {cap} + dist/greedy {dist}',
+        qEstimateCap: 'probes {cap}',
+        qEstimateDist: 'dist/greedy {dist}',
+        qStart: 'Start comparison',
+        qRunning: 'Comparing…',
+        qRerun: 'Compare again',
+        qInterpreting: 'Generating AI evaluation via reference model…',
+        qVerdictAiBadge: 'AI · {model}',
+        qVerdictRuleBadge: 'Rule-based',
+        qEmpty: 'Pick a target route on the left and a trusted reference baseline inside the highlighted card on the right, then run A/B capability, T=0 greedy, and MMD checks.',
+        qScoreLabel: 'Health score',
+        qRiskHealthy: 'Healthy',
+        qRiskWarning: 'Warning',
+        qRiskDegraded: 'Degraded',
+        qRiskInsufficient: 'Insufficient',
+        qRegNone: 'No regression',
+        qRegMild: 'Mild drop',
+        qRegSevere: 'Severe drop',
+        qMmdTitle: 'MMD distribution test (logprobs-free)',
+        qMmdConsistent: 'Consistent',
+        qMmdMildDrift: 'Mild drift',
+        qMmdDivergent: 'Divergent',
+        qMmdInsufficient: 'Insufficient',
+        qMmdHint: 'Uses a positive-definite string kernel and 500 stratified permutations. p < 0.01 divergent, p < 0.05 mild drift.',
+        qGreedyTitle: 'T=0 greedy trajectory divergence',
+        qGreedyHint: 'Identical full-precision weights stay closely aligned at T=0; mild/moderate quantization perturbs logits and causes early top-1 flips.',
+        qGreedyIdentical: 'Identical',
+        qGreedyMinorFlip: 'Minor flip',
+        qGreedyDivergent: 'Divergent',
+        qGreedyInsufficient: 'Insufficient',
+        qDistSampling: 'Sampling… {done}/{total}',
+        qDistCounts: 'Target {tDone}/{tTotal} · Ref {rDone}/{rTotal} · Failed {failed}',
+        qDistRetryFailed: 'Retry failed',
+        qGreedyFlipRate: 'Early flip rate',
+        qGreedyPrefix: 'Prefix match',
+        qGreedyExact: 'Exact match',
+        qGreedyDiffAt: 'diff @{pos}',
+        qGreedyExplainIdentical: 'Interpretation: deterministic decoding aligns closely with no notable top-1 flip.',
+        qGreedyExplainMinor: 'Interpretation: minor token flips observed, likely mild quantization or serving-engine variance.',
+        qGreedyExplainDivergent: 'Interpretation: frequent early top-1 flips indicate substantial logit divergence between routes.',
+        qMmdExplainConsistent: 'Interpretation: no statistically significant distribution shift detected (p >= 0.05).',
+        qMmdExplainMild: 'Interpretation: mild distribution drift (0.01 <= p < 0.05); read alongside greedy flip rate.',
+        qMmdExplainDivergent: 'Interpretation: rejects same-distribution null hypothesis (p < 0.01), suggesting quantization or backend change.',
+        qVerdictTitle: 'Evaluation',
+        qVerdictAdvice: 'Advice',
+        qBaselineDiff: 'vs previous run',
+        qCompareDelta: 'A/B delta (target - ref)',
+        qDimensions: 'Dimension scores',
+        qProbesTarget: 'Target probes',
+        qProbesRef: 'Reference probes',
+        qStateUnsupported: 'Unsupported',
+        qToolCalls: 'Tool calls',
+        qLoopFlag: 'Repetition loop detected',
+        qNiahRecall: 'NIAH recall',
+        qPassCount: 'Probes passed',
+        qHelpTitle: 'How quality checks work & black-box limits',
+        qHelp1: 'Every probe randomizes its parameters per run to resist caching/memorization, graded locally in deterministic JS.',
+        qHelp2: 'Black-box probes cannot identify exact quantization formats (e.g. AWQ-4bit vs Q4_K_M); they report degradation signals and distribution drift only.',
+        qHelp3: 'Different serving engines (vLLM / SGLang), hardware, or system prompts can cause mild drift; read score deltas and MMD p-value together.',
+        qSideTarget: 'Target',
+        qSideRef: 'Reference',
       },
     }
 
@@ -461,7 +643,8 @@ window.__ModuleLoader__.load({
 .dfp-spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;animation:dfp-spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes dfp-spin{to{transform:rotate(360deg)}}
 .dfp-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:14px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);width:fit-content;max-width:100%;box-sizing:border-box;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
-.dfp-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);padding:8px 16px;border-radius:10px;font-size:13px;font-weight:500;font-family:inherit;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.dfp-tab{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);padding:8px 16px;border-radius:10px;font-size:13px;font-weight:500;font-family:inherit;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.dfp-tab-new-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-error-primary,#ef4444);box-shadow:0 0 0 2px var(--dsw-alias-bg-layer-1);pointer-events:none}
 .dfp-tab:hover:not(.active){color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent)}
 .dfp-tab.active,.dfp-tab[aria-pressed="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-brand-primary);font-weight:650;box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,transparent)}
 .dfp-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);box-sizing:border-box}
@@ -507,6 +690,55 @@ window.__ModuleLoader__.load({
 .dfp-bank-search{flex:1 1 260px;width:auto;max-width:380px}
 @media (hover:hover){.dfp-history-del{opacity:.42;transition:opacity .15s ease}.dfp-history-item:hover .dfp-history-del,.dfp-history-item:focus-within .dfp-history-del,.dfp-history-del:focus-visible{opacity:1}}
 .dfp-tested-target{font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.dfp-q-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--dsw-alias-border-l1)}
+.dfp-compare-arena{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);gap:12px;align-items:stretch}
+.dfp-arena-box{position:relative;overflow:hidden;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;box-sizing:border-box;transition:border-color .15s ease,box-shadow .15s ease}
+.dfp-arena-box.is-target{background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
+.dfp-arena-box.is-ref{background-color:var(--dsw-alias-bg-layer-2);background-image:linear-gradient(155deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,transparent) 0%,transparent 62%);border:2px solid var(--dsw-alias-brand-primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--dsw-alias-brand-primary) 13%,transparent),0 14px 28px -20px color-mix(in srgb,var(--dsw-alias-brand-primary) 65%,transparent)}
+.dfp-arena-box.is-ref::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--dsw-alias-brand-primary),color-mix(in srgb,var(--dsw-alias-brand-primary) 50%,#38bdf8));pointer-events:none}
+.dfp-arena-head{display:flex;flex-direction:column;gap:4px}
+.dfp-arena-badge-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dfp-arena-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.03em;line-height:1.4;white-space:nowrap}
+.dfp-arena-pill.target{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 14%,transparent);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1)}
+.dfp-arena-pill.ref{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);box-shadow:0 4px 12px -6px color-mix(in srgb,var(--dsw-alias-brand-primary) 80%,transparent)}
+.dfp-arena-desc{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.45}
+.dfp-arena-fields{display:flex;flex-direction:column;gap:10px}
+.dfp-arena-box.is-ref .dfp-field label{color:var(--dsw-alias-brand-primary)}
+.dfp-arena-box.is-ref .dfp-field select{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 35%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 85%,transparent)}
+.dfp-arena-box.is-ref .dfp-field select:focus{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent)}
+.dfp-arena-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.dfp-vs-badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 4px 12px -8px rgba(0,0,0,.4)}
+.dfp-swap-btn{width:32px;height:32px;padding:0;border-radius:9px;display:grid;place-items:center;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease,transform .15s ease}
+.dfp-swap-btn:hover:not(:disabled){border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,var(--dsw-alias-bg-layer-2));transform:scale(1.06)}
+.dfp-swap-btn:disabled{opacity:.45;cursor:default}
+.dfp-ref-same-warn{font-size:11.5px;line-height:1.5;padding:7px 10px;border-radius:8px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,transparent)}
+@media (max-width:760px){.dfp-compare-arena{grid-template-columns:1fr}.dfp-arena-mid{flex-direction:row;padding:2px 0}.dfp-swap-btn svg{transform:rotate(90deg)}}
+.dfp-dim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:16px 18px}
+.dfp-dim-card{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-layer-2);display:flex;flex-direction:column;gap:6px}
+.dfp-dim-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dfp-dim-name{font-size:12.5px;font-weight:600}
+.dfp-dim-score{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.dfp-dim-card .dfp-bar{margin-top:2px;height:5px}
+.dfp-probe-list{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.dfp-probe{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px 14px;background:var(--dsw-alias-bg-layer-2);display:flex;flex-direction:column;gap:8px}
+.dfp-probe.is-failed{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,var(--dsw-alias-border-l1))}
+.dfp-probe-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dfp-probe-title{font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dfp-probe-checks{display:flex;flex-wrap:wrap;gap:6px}
+.dfp-verdict{margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);display:flex;flex-direction:column;gap:8px;box-shadow:inset 3px 0 0 var(--dsw-alias-label-secondary)}
+.dfp-verdict.ok{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 7%,var(--dsw-alias-bg-layer-2));box-shadow:inset 3px 0 0 var(--dsw-alias-state-success-primary)}
+.dfp-verdict.warn{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 36%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,var(--dsw-alias-bg-layer-2));box-shadow:inset 3px 0 0 var(--dsw-alias-state-warn-primary)}
+.dfp-verdict.bad{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 36%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,var(--dsw-alias-bg-layer-2));box-shadow:inset 3px 0 0 var(--dsw-alias-state-error-primary)}
+.dfp-verdict-head{font-size:13.5px;font-weight:700;line-height:1.45;color:var(--dsw-alias-label-primary)}
+.dfp-verdict-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dfp-verdict-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--dsw-alias-label-secondary);display:flex;flex-direction:column;gap:2px}
+.dfp-verdict-advice{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-primary);padding-top:6px;border-top:1px dashed var(--dsw-alias-border-l1)}
+.dfp-mmd-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:16px 18px}
+.dfp-mmd-item{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px 12px;background:var(--dsw-alias-bg-layer-2);font-size:12px;display:flex;flex-direction:column;gap:4px}
+.dfp-filter-chips{display:inline-flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.dfp-chip{border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.dfp-chip.active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,transparent);color:var(--dsw-alias-brand-primary);font-weight:650}
+@media (max-width:760px){.dfp-q-opts{grid-template-columns:1fr 1fr}}
 .dfp-root::-webkit-scrollbar,.dfp-history-list::-webkit-scrollbar,.dfp-sample-text::-webkit-scrollbar{width:8px;height:8px}
 .dfp-root::-webkit-scrollbar-thumb,.dfp-history-list::-webkit-scrollbar-thumb,.dfp-sample-text::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 30%,transparent);border-radius:999px}
 .dfp-root::-webkit-scrollbar-thumb:hover,.dfp-history-list::-webkit-scrollbar-thumb:hover,.dfp-sample-text::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 48%,transparent)}
@@ -666,8 +898,361 @@ window.__ModuleLoader__.load({
                     h('span', null, `|Δ|≤20 ${round.sequence.small_step_share}`),
                     h('span', null, `near ${round.sequence.nearby_pair_share}`))
                 : h('span', null, t('noSequence')),
+              round.drift
+                ? h('span', {
+                    className: `dfp-tag ${round.drift.level === 'normal' ? 'dfp-tag-ok' : round.drift.level === 'elevated' ? 'dfp-tag-warn' : 'dfp-tag-bad'}`,
+                    title: `dist=${round.drift.sample_distance} / med=${round.drift.baseline_median} / p95=${round.drift.baseline_p95}`,
+                  }, `${t('driftLabel')}: ${t(round.drift.level === 'normal' ? 'driftNormal' : round.drift.level === 'elevated' ? 'driftElevated' : 'driftHigh')} (${round.drift.shift_ratio}×)`)
+                : null,
               h('span', null, `${t('usage')}: in ${round.usage.inputTokens} / out ${round.usage.outputTokens}`)),
             round.evidence_reason ? h('div', { style: { marginTop: '6px' } }, round.evidence_reason) : null))
+      }
+
+      const QUALITY_ESTIMATES = {
+        quick: { cap: 3, dist: 15 },
+        standard: { cap: 8, dist: 24 },
+        deep: { cap: 11, dist: 40 },
+      }
+      const QUALITY_TAB_SEEN_KEY = 'dsh-llm-detector:seen-quality-tab-v1'
+
+      const riskTagClass = (level) => level === 'healthy' || level === 'none' || level === 'consistent' || level === 'identical'
+        ? 'dfp-tag-ok'
+        : level === 'warning' || level === 'mild' || level === 'mild_drift' || level === 'minor_flip'
+          ? 'dfp-tag-warn'
+          : level === 'degraded' || level === 'severe' || level === 'divergent'
+            ? 'dfp-tag-bad'
+            : ''
+
+      const riskLabelKey = (level) => ({
+        healthy: 'qRiskHealthy',
+        warning: 'qRiskWarning',
+        degraded: 'qRiskDegraded',
+        insufficient: 'qRiskInsufficient',
+      }[level] ?? 'qRiskInsufficient')
+
+      const regLabelKey = (level) => ({
+        none: 'qRegNone',
+        mild: 'qRegMild',
+        severe: 'qRegSevere',
+      }[level] ?? '')
+
+      const mmdLabelKey = (verdict) => ({
+        consistent: 'qMmdConsistent',
+        mild_drift: 'qMmdMildDrift',
+        divergent: 'qMmdDivergent',
+        insufficient: 'qMmdInsufficient',
+      }[verdict] ?? 'qMmdInsufficient')
+
+      const greedyLabelKey = (verdict) => ({
+        identical: 'qGreedyIdentical',
+        minor_flip: 'qGreedyMinorFlip',
+        divergent: 'qGreedyDivergent',
+        insufficient: 'qGreedyInsufficient',
+      }[verdict] ?? 'qGreedyInsufficient')
+
+      const cacheLabelKey = (status) => ({
+        hit: 'qCacheHit',
+        miss: 'qCacheMiss',
+        unreported: 'qCacheUnreported',
+        skipped: 'qCacheSkipped',
+      }[status] ?? 'qCacheSkipped')
+
+      function QualityProbeCard({ item, onRetry, retryDisabled }) {
+        const grade = item.grade ?? {}
+        const busy = item.state === 'requesting' || item.state === 'streaming'
+        const stateKey = {
+          queued: 'stateQueued',
+          requesting: 'stateRequesting',
+          streaming: 'stateStreaming',
+          complete: 'stateComplete',
+          unsupported: 'qStateUnsupported',
+          failed: 'stateFailed',
+          cancelled: 'stateCancelled',
+        }[item.state] ?? 'stateQueued'
+        const scoreText = Number.isFinite(grade.score) ? `${(grade.score * 100).toFixed(0)}` : ''
+        const tagTone = item.state === 'failed'
+          ? 'dfp-tag-bad'
+          : item.state === 'unsupported' || item.state === 'cancelled'
+            ? 'dfp-tag-warn'
+            : item.state === 'complete'
+              ? (grade.passed === false ? 'dfp-tag-bad' : 'dfp-tag-ok')
+              : busy ? 'dfp-tag-brand' : ''
+        const retryable = item.state === 'failed' || item.state === 'cancelled'
+        return h('div', { className: `dfp-probe${item.state === 'failed' ? ' is-failed' : ''}` },
+          h('div', { className: 'dfp-probe-head' },
+            h('div', { className: 'dfp-probe-title' },
+              h('span', { className: 'dfp-tag' }, item.side === 'reference' ? t('qSideRef') : t('qSideTarget')),
+              h('span', null, item.title || item.probe_id),
+              h('span', { className: `dfp-tag ${tagTone}` },
+                busy ? h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }) : null,
+                t(stateKey))),
+            h('div', { className: 'dfp-history-tools' },
+              scoreText ? h('span', { className: 'dfp-dim-score' }, `${scoreText}`) : null,
+              Number.isFinite(item.tokens_per_second) ? h('span', { className: 'dfp-meta' }, `${item.tokens_per_second.toFixed(1)} tok/s`) : null,
+              retryable && onRetry ? h('button', {
+                type: 'button',
+                className: 'dfp-btn dfp-btn-sm',
+                disabled: retryDisabled,
+                onClick: () => onRetry(item.item_id),
+              }, t('retry')) : null)),
+          grade.summary ? h('div', { className: 'dfp-meta' }, grade.summary) : null,
+          item.error ? h('div', { className: 'dfp-sample-error' }, item.error) : null,
+          grade.checks?.length ? h('div', { className: 'dfp-probe-checks' },
+            grade.checks.map((chk, idx) => h('span', {
+              key: `${chk.name}-${idx}`,
+              className: `dfp-tag ${chk.passed ? 'dfp-tag-ok' : 'dfp-tag-bad'}`,
+              title: chk.detail || '',
+            }, `${chk.passed ? '✓' : '✗'} ${chk.name}`))) : null,
+          item.prompt ? h('details', null,
+            h('summary', { className: 'dfp-meta', style: { cursor: 'pointer' } }, t('prompt')),
+            h('div', { className: 'dfp-sample-text' }, item.prompt)) : null,
+          item.text ? h('details', null,
+            h('summary', { className: 'dfp-meta', style: { cursor: 'pointer' } }, t('reply')),
+            h('div', { className: 'dfp-sample-text' }, item.text)) : null,
+          item.tool_calls?.length ? h('details', null,
+            h('summary', { className: 'dfp-meta', style: { cursor: 'pointer' } }, `${t('qToolCalls')} (${item.tool_calls.length})`),
+            h('div', { className: 'dfp-sample-text' }, JSON.stringify(item.tool_calls, null, 2))) : null)
+      }
+
+      const summarizeDistItems = (items, kind) => {
+        const subset = (items ?? []).filter(i => i.kind === kind)
+        const target = subset.filter(i => i.side === 'target')
+        const ref = subset.filter(i => i.side === 'reference')
+        const failed = subset.filter(i => i.state === 'failed' || i.state === 'cancelled')
+        const pending = subset.filter(i => i.state === 'queued' || i.state === 'requesting' || i.state === 'streaming')
+        const errors = [...new Set(failed.map(i => String(i.error || '').trim()).filter(Boolean))].slice(0, 2)
+        return {
+          total: subset.length,
+          done: subset.filter(i => i.state === 'complete').length,
+          pending: pending.length,
+          tDone: target.filter(i => i.state === 'complete').length,
+          tTotal: target.length,
+          rDone: ref.filter(i => i.state === 'complete').length,
+          rTotal: ref.length,
+          failed: failed.length,
+          firstFailed: failed[0] ?? null,
+          errors,
+        }
+      }
+
+      function GreedyView({ greedy, items, running, onRetry, busy }) {
+        if (!greedy) return null
+        const fmtPct = (v) => Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : '—'
+        const stats = summarizeDistItems(items, 'greedy')
+        const samplingNow = greedy.verdict === 'insufficient' && running && stats.pending > 0
+        const explainKey = greedy.verdict === 'identical'
+          ? 'qGreedyExplainIdentical'
+          : greedy.verdict === 'minor_flip'
+            ? 'qGreedyExplainMinor'
+            : greedy.verdict === 'divergent'
+              ? 'qGreedyExplainDivergent'
+              : ''
+        return h('section', { className: 'dfp-round' },
+          h('div', { className: 'dfp-round-head' },
+            h('div', null,
+              h('div', { className: 'dfp-round-title' }, t('qGreedyTitle')),
+              h('div', { className: 'dfp-meta' }, t('qGreedyHint'))),
+            h('span', { className: `dfp-tag ${samplingNow ? 'dfp-tag-brand' : riskTagClass(greedy.verdict)}` },
+              samplingNow
+                ? h(React.Fragment, null, h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }), t('qDistSampling', { done: stats.done, total: stats.total }))
+                : `${t(greedyLabelKey(greedy.verdict))}${Number.isFinite(greedy.early_flip_rate) ? ` · ${t('qGreedyFlipRate')} ${fmtPct(greedy.early_flip_rate)}` : ''}`)),
+          explainKey ? h('p', { className: 'dfp-note', style: { padding: '10px 18px 0' } }, t(explainKey)) : null,
+          (greedy.verdict === 'insufficient' || stats.failed > 0) && stats.total > 0
+            ? h('div', { className: 'dfp-details', style: { borderTop: 'none', paddingTop: '10px', paddingBottom: '12px' } },
+                h('div', { className: 'dfp-details-grid', style: { marginTop: 0, alignItems: 'center' } },
+                  h('span', null, t('qDistCounts', { tDone: stats.tDone, tTotal: stats.tTotal, rDone: stats.rDone, rTotal: stats.rTotal, failed: stats.failed })),
+                  stats.firstFailed && onRetry
+                    ? h('button', {
+                        type: 'button',
+                        className: 'dfp-btn dfp-btn-sm',
+                        disabled: busy,
+                        onClick: () => onRetry(stats.firstFailed.item_id),
+                      }, t('qDistRetryFailed'))
+                    : null),
+                stats.errors.length
+                  ? h('div', { className: 'dfp-sample-error', style: { marginTop: '6px' } }, stats.errors.join(' · '))
+                  : null)
+            : null,
+          greedy.per_prompt?.length ? h('div', { className: 'dfp-mmd-rows' },
+            greedy.per_prompt.map(item => h('div', { key: item.prompt_id, className: 'dfp-mmd-item' },
+              h('strong', null, item.title || item.prompt_id),
+              h('span', { className: 'dfp-meta' },
+                item.exact_match
+                  ? t('qGreedyExact')
+                  : `${t('qGreedyDiffAt', { pos: item.first_diff_char })} · ${t('qGreedyPrefix')} ${fmtPct(item.prefix_match_ratio)}`)))) : null)
+      }
+
+      function MmdView({ mmd, items, running, onRetry, busy }) {
+        if (!mmd) return null
+        const stats = summarizeDistItems(items, 'mmd')
+        const samplingNow = mmd.verdict === 'insufficient' && running && stats.pending > 0
+        const explainKey = mmd.verdict === 'consistent'
+          ? 'qMmdExplainConsistent'
+          : mmd.verdict === 'mild_drift'
+            ? 'qMmdExplainMild'
+            : mmd.verdict === 'divergent'
+              ? 'qMmdExplainDivergent'
+              : ''
+        return h('section', { className: 'dfp-round' },
+          h('div', { className: 'dfp-round-head' },
+            h('div', null,
+              h('div', { className: 'dfp-round-title' }, t('qMmdTitle')),
+              h('div', { className: 'dfp-meta' }, t('qMmdHint'))),
+            h('span', { className: `dfp-tag ${samplingNow ? 'dfp-tag-brand' : riskTagClass(mmd.verdict)}` },
+              samplingNow
+                ? h(React.Fragment, null, h('span', { className: 'dfp-spinner', 'aria-hidden': 'true' }), t('qDistSampling', { done: stats.done, total: stats.total }))
+                : `${t(mmdLabelKey(mmd.verdict))}${Number.isFinite(mmd.p_value) ? ` · p=${mmd.p_value}` : ''}`)),
+          explainKey ? h('p', { className: 'dfp-note', style: { padding: '10px 18px 0' } }, t(explainKey)) : null,
+          (mmd.verdict === 'insufficient' || stats.failed > 0) && stats.total > 0
+            ? h('div', { className: 'dfp-details', style: { borderTop: 'none', paddingTop: '10px', paddingBottom: '12px' } },
+                h('div', { className: 'dfp-details-grid', style: { marginTop: 0, alignItems: 'center' } },
+                  h('span', null, t('qDistCounts', { tDone: stats.tDone, tTotal: stats.tTotal, rDone: stats.rDone, rTotal: stats.rTotal, failed: stats.failed })),
+                  stats.firstFailed && onRetry
+                    ? h('button', {
+                        type: 'button',
+                        className: 'dfp-btn dfp-btn-sm',
+                        disabled: busy,
+                        onClick: () => onRetry(stats.firstFailed.item_id),
+                      }, t('qDistRetryFailed'))
+                    : null),
+                stats.errors.length
+                  ? h('div', { className: 'dfp-sample-error', style: { marginTop: '6px' } }, stats.errors.join(' · '))
+                  : null)
+            : null,
+          mmd.per_prompt?.length ? h('div', { className: 'dfp-mmd-rows' },
+            mmd.per_prompt.map(item => h('div', { key: item.prompt_id, className: 'dfp-mmd-item' },
+              h('strong', null, item.title || item.prompt_id),
+              h('span', { className: 'dfp-meta' }, `MMD²=${item.mmd2} · p=${item.p_value} · n=${item.target_count}/${item.reference_count}`)))) : null)
+      }
+
+      function QualityResultView({ qJob, running, onRetry, busy }) {
+        if (!qJob) return null
+        const summary = qJob.summary ?? {}
+        const targetSum = qJob.target_summary
+        const refSum = qJob.reference_summary
+        const comp = qJob.comparison
+        const progress = qJob.progress ?? { completed: 0, total: 0 }
+        const pctProg = progress.total > 0 ? Math.min(100, Math.round((progress.completed / progress.total) * 100)) : 0
+        const targetProbes = (qJob.items ?? []).filter(i => i.kind === 'probe' && i.side === 'target')
+        const refProbes = (qJob.items ?? []).filter(i => i.kind === 'probe' && i.side === 'reference')
+        const compMap = new Map((comp?.dimensions ?? []).map(d => [d.category, d]))
+        const fmtSigned = (v, unit = '') => `${v >= 0 ? '+' : ''}${v}${unit}`
+
+        const stat = (label, value, toneClass = '') => h('div', { className: 'dfp-stat' },
+          h('div', { className: 'dfp-stat-label' }, label),
+          h('div', { className: `dfp-stat-value ${toneClass}` }, value))
+
+        return h('div', { className: 'dfp-result-area' },
+          qJob.status !== 'running' && qJob.status !== 'cancelling' && qJob.status !== 'complete'
+            ? h('div', { className: 'dfp-card dfp-warn', role: 'status' },
+                h('span', null, `${qJob.status === 'cancelled' ? t('cancelled') : t('statusError')}${qJob.error ? ` · ${qJob.error}` : ''}`))
+            : null,
+          h('div', { className: 'dfp-card dfp-hero' },
+            h('div', { className: 'dfp-eyebrow' },
+              running ? h('span', { className: 'dfp-dot live', 'aria-hidden': 'true' }) : null,
+              t('qModeCompare')),
+            h('div', { className: 'dfp-target' },
+              qJob.reference_model
+                ? `${qJob.provider}/${qJob.model}  vs  ${qJob.reference_provider}/${qJob.reference_model}`
+                : `${qJob.provider} / ${qJob.model}`),
+            running ? h(React.Fragment, null,
+              h('div', { className: 'dfp-progress-row' },
+                h('span', null,
+                  qJob.status === 'cancelling'
+                    ? t('cancelling')
+                    : qJob.phase === 'interpreting'
+                      ? t('qInterpreting')
+                      : `${t('qRunning')} · ${progress.completed}/${progress.total}`),
+                h('span', null, `${pctProg}%`)),
+              h('div', { className: 'dfp-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pctProg },
+                h('span', { style: { width: `${pctProg}%` } }))) : null,
+            !running ? h('div', { className: 'dfp-hero-result' },
+              h('div', { className: 'dfp-result-top' },
+                Number.isFinite(summary.overall_score)
+                  ? h('span', { className: 'dfp-prediction' }, `${summary.overall_score} / 100`)
+                  : h('span', { className: 'dfp-prediction' }, t(summary.mmd_verdict ? mmdLabelKey(summary.mmd_verdict) : riskLabelKey(summary.risk_level))),
+                h('span', { className: `dfp-tag ${riskTagClass(summary.risk_level)}` }, t(riskLabelKey(summary.risk_level))),
+                targetSum?.repetition_loop_detected ? h('span', { className: 'dfp-tag dfp-tag-bad' }, t('qLoopFlag')) : null,
+                comp?.regression_level && regLabelKey(comp.regression_level)
+                  ? h('span', { className: `dfp-tag ${riskTagClass(comp.regression_level)}` }, t(regLabelKey(comp.regression_level)))
+                  : null),
+              h('div', { className: 'dfp-stats' },
+                targetSum ? stat(t('qPassCount'), `${summary.passed_probes}/${summary.total_scorable}`) : null,
+                qJob.baseline_diff && Number.isFinite(qJob.baseline_diff.score_delta)
+                  ? stat(t('qBaselineDiff'), fmtSigned(qJob.baseline_diff.score_delta), qJob.baseline_diff.score_delta < -5 ? 'dfp-bad' : 'dfp-ok')
+                  : null,
+                Number.isFinite(comp?.score_delta)
+                  ? stat(t('qCompareDelta'), `${fmtSigned(comp.score_delta)} (ref ${refSum?.overall_score ?? '—'})`, comp.score_delta <= -15 ? 'dfp-bad' : comp.score_delta <= -5 ? 'dfp-warn' : 'dfp-ok')
+                  : null,
+                qJob.greedy && Number.isFinite(qJob.greedy.early_flip_rate)
+                  ? stat(t('qGreedyFlipRate'), `${(qJob.greedy.early_flip_rate * 100).toFixed(1)}% (${t(greedyLabelKey(qJob.greedy.verdict))})`, qJob.greedy.verdict === 'divergent' ? 'dfp-bad' : qJob.greedy.verdict === 'minor_flip' ? 'dfp-warn' : 'dfp-ok')
+                  : null,
+                qJob.mmd && Number.isFinite(qJob.mmd.p_value)
+                  ? stat('MMD p-value', `${qJob.mmd.p_value} (${t(mmdLabelKey(qJob.mmd.verdict))})`, qJob.mmd.verdict === 'divergent' ? 'dfp-bad' : qJob.mmd.verdict === 'mild_drift' ? 'dfp-warn' : 'dfp-ok')
+                  : null,
+                targetSum && Number.isFinite(targetSum.niah_recall)
+                  ? stat(t('qNiahRecall'), `${Math.round(targetSum.niah_recall * 100)}%`)
+                  : null,
+                stat(t('statRate'), rateText(summary.tokens_per_second))),
+              qJob.interpretation && qJob.interpretation.headline
+                ? h('div', { className: `dfp-verdict ${qJob.interpretation.tone || 'neutral'}` },
+                    h('div', { className: 'dfp-verdict-row' },
+                      h('div', { className: 'dfp-eyebrow' }, t('qVerdictTitle')),
+                      h('span', {
+                        className: `dfp-tag ${qJob.interpretation.source === 'ai' ? 'dfp-tag-brand' : ''}`,
+                        title: qJob.interpretation.fallback_reason || '',
+                      }, qJob.interpretation.source === 'ai'
+                        ? t('qVerdictAiBadge', { model: qJob.interpretation.model || qJob.reference_model || 'AI' })
+                        : t('qVerdictRuleBadge'))),
+                    h('div', { className: 'dfp-verdict-head' }, qJob.interpretation.headline),
+                    qJob.interpretation.bullets?.length
+                      ? h('ul', { className: 'dfp-verdict-list' },
+                          qJob.interpretation.bullets.map((b, i) => h('li', { key: i }, b)))
+                      : null,
+                    qJob.interpretation.advice
+                      ? h('div', { className: 'dfp-verdict-advice' }, `${t('qVerdictAdvice')}：${qJob.interpretation.advice}`)
+                      : null)
+                : null) : null),
+          targetSum?.dimensions?.length ? h('section', { className: 'dfp-round' },
+            h('div', { className: 'dfp-round-head' },
+              h('div', { className: 'dfp-round-title' }, t('qDimensions'))),
+            h('div', { className: 'dfp-dim-grid' },
+              targetSum.dimensions.map(dim => {
+                const c = compMap.get(dim.category)
+                const tone = dim.score === null ? '' : dim.score >= 85 ? 'ok' : dim.score >= 65 ? 'warn' : 'bad'
+                return h('div', { key: dim.category, className: 'dfp-dim-card' },
+                  h('div', { className: 'dfp-dim-top' },
+                    h('span', { className: 'dfp-dim-name' }, dim.label),
+                    h('span', { className: 'dfp-dim-score' }, dim.score !== null ? `${dim.score}` : '—')),
+                  dim.score !== null ? h('div', { className: `dfp-bar ${tone}` }, h('span', { style: { width: `${dim.score}%` } })) : null,
+                  h('div', { className: 'dfp-meta' }, [
+                    `${dim.passed}/${dim.total}`,
+                    dim.unsupported ? `${t('qStateUnsupported')} ${dim.unsupported}` : '',
+                    Number.isFinite(c?.delta) ? `Δ${fmtSigned(c.delta)}` : '',
+                  ].filter(Boolean).join(' · ')))
+              }))) : null,
+          qJob.greedy ? h(GreedyView, { greedy: qJob.greedy, items: qJob.items, running, onRetry, busy }) : null,
+          qJob.mmd ? h(MmdView, { mmd: qJob.mmd, items: qJob.items, running, onRetry, busy }) : null,
+          targetProbes.length ? h('section', { className: 'dfp-round' },
+            h('div', { className: 'dfp-round-head' },
+              h('div', { className: 'dfp-round-title' }, `${t('qProbesTarget')} (${targetProbes.length})`)),
+            h('div', { className: 'dfp-probe-list' },
+              targetProbes.map(item => h(QualityProbeCard, {
+                key: item.item_id,
+                item,
+                onRetry,
+                retryDisabled: busy,
+              })))) : null,
+          refProbes.length ? h('section', { className: 'dfp-round' },
+            h('div', { className: 'dfp-round-head' },
+              h('div', { className: 'dfp-round-title' }, `${t('qProbesRef')} (${refProbes.length})`)),
+            h('div', { className: 'dfp-probe-list' },
+              refProbes.map(item => h(QualityProbeCard, {
+                key: item.item_id,
+                item,
+                onRetry,
+                retryDisabled: busy,
+              })))) : null)
       }
 
       function BankView({ bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank, updateBank, bankUpdating, bankUpdate }) {
@@ -739,12 +1324,30 @@ window.__ModuleLoader__.load({
         const [historyLoading, setHistoryLoading] = React.useState(false)
         const [historyLoadingId, setHistoryLoadingId] = React.useState('')
         const [historyQuery, setHistoryQuery] = React.useState('')
+        const [historyKindFilter, setHistoryKindFilter] = React.useState('all')
         const [viewedHistory, setViewedHistory] = React.useState(null)
         const [confirmClear, setConfirmClear] = React.useState(false)
         const [error, setError] = React.useState('')
         const [reference, setReference] = React.useState(null)
         const [referenceError, setReferenceError] = React.useState('')
         const [activeTab, setActiveTab] = React.useState('detect')
+        // 比对体检状态（仅保留双渠道 A/B 对比）
+        const [qualityTabSeen, setQualityTabSeen] = React.useState(() => {
+          try { return localStorage.getItem(QUALITY_TAB_SEEN_KEY) === '1' } catch { return false }
+        })
+        const [qPreset, setQPreset] = React.useState('standard')
+        const [qScope, setQScope] = React.useState('both')
+        const [qParallel, setQParallel] = React.useState(2)
+        const [qIncludeReplies, setQIncludeReplies] = React.useState(true)
+        const [refProvider, setRefProvider] = React.useState('')
+        const [refModels, setRefModels] = React.useState([])
+        const [refModel, setRefModel] = React.useState('')
+        const [refModelsLoading, setRefModelsLoading] = React.useState(false)
+        const [refEffort, setRefEffort] = React.useState('')
+        const [refEfforts, setRefEfforts] = React.useState([])
+        const [refDefaultEffort, setRefDefaultEffort] = React.useState('')
+        const [qJob, setQJob] = React.useState(null)
+        const pendingRefSelect = React.useRef(null)
         const [bank, setBank] = React.useState(null)
         const [bankLoading, setBankLoading] = React.useState(false)
         const [bankError, setBankError] = React.useState('')
@@ -862,6 +1465,13 @@ window.__ModuleLoader__.load({
               if (boot.running) {
                 const snap = await api(`/job?id=${encodeURIComponent(boot.running)}`)
                 if (alive) setJob(snap)
+              }
+              if (boot.qualityRunning) {
+                const qSnap = await api(`/quality/job?id=${encodeURIComponent(boot.qualityRunning)}`)
+                if (alive) setQJob(qSnap)
+              }
+              if (boot.providers.length && !refProvider) {
+                setRefProvider(preferred)
               }
             } catch (cause) {
               if (alive) setError(cause.message)
@@ -1153,17 +1763,208 @@ window.__ModuleLoader__.load({
               count: 0,
               expected_count: displayJob?.current?.challenges?.[index]?.expected_count ?? 0,
             }))
+        React.useEffect(() => {
+          if (!refProvider) {
+            setRefModels([]); setRefModel('')
+            return
+          }
+          let alive = true
+          setRefModelsLoading(true)
+          setRefModels([])
+          setRefModel('')
+          ;(async () => {
+            try {
+              const listed = await api(`/models?provider=${encodeURIComponent(refProvider)}`)
+              if (!alive) return
+              setRefModels(listed.models)
+              const wanted = pendingRefSelect.current && pendingRefSelect.current.provider === refProvider
+                ? pendingRefSelect.current.model
+                : ''
+              const matched = wanted && listed.models.some(item => item.id === wanted)
+              setRefModel(matched ? wanted : (listed.models[0]?.id ?? ''))
+              if (!matched && pendingRefSelect.current?.provider === refProvider) pendingRefSelect.current = null
+            } catch (cause) {
+              if (alive) { setRefModels([]); setRefModel(''); setError(cause.message) }
+            } finally {
+              if (alive) setRefModelsLoading(false)
+            }
+          })()
+          return () => { alive = false }
+        }, [refProvider])
+
+        React.useEffect(() => {
+          if (!refProvider || !refModel) {
+            setRefEfforts([]); setRefDefaultEffort(''); setRefEffort('')
+            return
+          }
+          let alive = true
+          ;(async () => {
+            try {
+              const info = await api(`/model?provider=${encodeURIComponent(refProvider)}&model=${encodeURIComponent(refModel)}`)
+              if (!alive) return
+              const list = info.reasoning?.efforts ?? []
+              setRefEfforts(list)
+              setRefDefaultEffort(info.reasoning?.defaultEffort ?? '')
+              const pendingEff = pendingRefSelect.current
+                && pendingRefSelect.current.provider === refProvider
+                && pendingRefSelect.current.model === refModel
+                ? pendingRefSelect.current.effort
+                : null
+              if (pendingEff !== null) {
+                pendingRefSelect.current = null
+                setRefEffort(pendingEff && list.some(item => item.id === pendingEff) ? pendingEff : '')
+              } else {
+                setRefEffort(cur => list.some(item => item.id === cur) ? cur : '')
+              }
+            } catch {
+              if (alive) { setRefEfforts([]); setRefDefaultEffort(''); setRefEffort('') }
+            }
+          })()
+          return () => { alive = false }
+        }, [refProvider, refModel])
+
+        const qRunning = qJob?.status === 'running' || qJob?.status === 'cancelling'
+        const qRetrying = Boolean(qJob?.retry)
+        const qBusy = qRunning || qRetrying
+        React.useEffect(() => {
+          if (!qBusy || !qJob?.id) return undefined
+          let alive = true
+          let timer
+          const tick = async () => {
+            try {
+              const snap = await api(`/quality/job?id=${encodeURIComponent(qJob.id)}`)
+              if (!alive) return
+              setQJob(snap)
+              if (snap.status === 'running' || snap.status === 'cancelling' || snap.retry) timer = setTimeout(tick, 1000)
+            } catch (cause) {
+              if (!alive) return
+              setError(cause.message)
+              timer = setTimeout(tick, 2500)
+            }
+          }
+          tick()
+          return () => { alive = false; clearTimeout(timer) }
+        }, [qBusy, qJob?.id, qJob?.retry])
+
+        const prevQBusy = React.useRef(false)
+        React.useEffect(() => {
+          if (prevQBusy.current && !qBusy && qJob?.id) {
+            refreshHistory()
+            setViewedHistory(cur => (cur && cur.id === qJob.id ? qJob : cur))
+          }
+          prevQBusy.current = qBusy
+        }, [qBusy, qJob, refreshHistory])
+
+        const startQuality = async () => {
+          if (pendingAction || qBusy || busy || modelsLoading || refModelsLoading || !provider || !model || !refProvider || !refModel) return
+          setPendingAction(true)
+          setViewedHistory(null)
+          setError('')
+          try {
+            const payload = {
+              mode: 'compare',
+              preset: qPreset,
+              compare_scope: qScope,
+              provider,
+              model,
+              reasoning_effort: effort,
+              reference_provider: refProvider,
+              reference_model: refModel,
+              reference_reasoning_effort: refEffort,
+              parallel: qParallel,
+              include_replies: qIncludeReplies,
+            }
+            const result = await api('/quality/start', { method: 'POST', write: true, body: JSON.stringify(payload) })
+            if (result.snapshot) setQJob(result.snapshot)
+          } catch (cause) { setError(cause.message) }
+          finally { setPendingAction(false) }
+        }
+
+        const swapQualityRoutes = () => {
+          if (qRunning || pendingAction || modelsLoading || refModelsLoading) return
+          const tP = provider; const tM = model; const tE = effort
+          const rP = refProvider; const rM = refModel; const rE = refEffort
+          pendingSelect.current = { provider: rP, model: rM, effort: rE }
+          pendingRefSelect.current = { provider: tP, model: tM, effort: tE }
+          if (rP === tP) {
+            setModel(rM); setEffort(rE)
+            setRefModel(tM); setRefEffort(tE)
+            pendingSelect.current = null
+            pendingRefSelect.current = null
+          } else {
+            setProvider(rP)
+            setRefProvider(tP)
+          }
+        }
+
+        const cancelQuality = async () => {
+          if (pendingAction || !qJob?.id) return
+          setPendingAction(true)
+          try {
+            const result = await api('/quality/cancel', { method: 'POST', write: true, body: JSON.stringify({ id: qJob.id }) })
+            if (result.snapshot) setQJob(result.snapshot)
+          } catch (cause) { setError(cause.message) }
+          finally { setPendingAction(false) }
+        }
+
+        const retryQualityItem = async (itemId) => {
+          if (pendingAction || qBusy || !qJob?.id) return
+          setPendingAction(true)
+          setError('')
+          try {
+            const result = await api('/quality/retry', {
+              method: 'POST',
+              write: true,
+              body: JSON.stringify({ id: qJob.id, item_id: itemId }),
+            })
+            if (result.snapshot) setQJob(result.snapshot)
+          } catch (cause) { setError(cause.message) }
+          finally { setPendingAction(false) }
+        }
+
+        const reuseQualityConfig = (entry) => {
+          if (!entry || qRunning || pendingAction) return
+          const opts = entry.options ?? {}
+          if (opts.preset) setQPreset(opts.preset)
+          if (opts.compareScope) setQScope(opts.compareScope)
+          if (opts.parallel) setQParallel(Math.max(1, Math.min(3, Number(opts.parallel) || 2)))
+          if (typeof opts.includeReplies === 'boolean') setQIncludeReplies(opts.includeReplies)
+          if (entry.provider && providers.some(p => p.id === entry.provider)) {
+            pendingSelect.current = { provider: entry.provider, model: entry.model, effort: opts.reasoningEffort ?? '' }
+            if (entry.provider === provider) setModel(entry.model)
+            else setProvider(entry.provider)
+          }
+          if (entry.reference_provider && providers.some(p => p.id === entry.reference_provider)) {
+            pendingRefSelect.current = {
+              provider: entry.reference_provider,
+              model: entry.reference_model,
+              effort: opts.referenceReasoningEffort ?? '',
+            }
+            if (entry.reference_provider === refProvider) setRefModel(entry.reference_model)
+            else setRefProvider(entry.reference_provider)
+          }
+        }
+
         const normalizedQuery = historyQuery.trim().toLowerCase()
-        const filteredHistory = normalizedQuery
-          ? historyItems.filter(item => [
-              item.provider,
-              item.model,
-              item.top_candidate_name,
-              item.top_candidate,
-              item.status,
-              item.source,
-            ].join(' ').toLowerCase().includes(normalizedQuery))
-          : historyItems
+        const filteredHistory = historyItems.filter(item => {
+          const itemKind = item.kind === 'quality' ? 'quality' : 'fingerprint'
+          if (historyKindFilter !== 'all' && itemKind !== historyKindFilter) return false
+          if (!normalizedQuery) return true
+          return [
+            itemKind,
+            item.mode,
+            item.provider,
+            item.model,
+            item.reference_provider,
+            item.reference_model,
+            item.top_candidate_name,
+            item.top_candidate,
+            item.risk_level,
+            item.mmd_verdict,
+            item.status,
+            item.source,
+          ].join(' ').toLowerCase().includes(normalizedQuery)
+        })
 
         const totalRounds = Math.max(1, Number(displayJob?.options?.rounds) || 1)
         const doneRounds = displayJob?.rounds?.length ?? 0
@@ -1275,15 +2076,162 @@ window.__ModuleLoader__.load({
                 t('starRepo')),
                 h('button', { className: 'dfp-btn', onClick: () => layout?.selectPanel?.(null) }, t('back')))),
             h('nav', { className: 'dfp-tabs', 'aria-label': t('title') },
-              ['detect', 'history', 'bank'].map(tab => h('button', {
+              ['detect', 'history', 'bank', 'quality'].map(tab => h('button', {
                 key: tab, type: 'button', className: `dfp-tab${activeTab === tab ? ' active' : ''}`,
-                'aria-pressed': activeTab === tab, onClick: () => setActiveTab(tab),
-              }, t(`${tab}Tab`), tab === 'history' && historyTotal > 0
-                ? h('span', { className: 'dfp-tab-count' }, String(historyTotal))
-                : null))),
+                'aria-pressed': activeTab === tab,
+                onClick: () => {
+                  setActiveTab(tab)
+                  if (tab === 'quality' && !qualityTabSeen) {
+                    setQualityTabSeen(true)
+                    try { localStorage.setItem(QUALITY_TAB_SEEN_KEY, '1') } catch { /* 忽略存储禁用 */ }
+                  }
+                },
+              },
+                t(`${tab}Tab`),
+                tab === 'history' && historyTotal > 0
+                  ? h('span', { className: 'dfp-tab-count' }, String(historyTotal))
+                  : null,
+                tab === 'quality' && !qualityTabSeen && activeTab !== 'quality'
+                  ? h('span', { className: 'dfp-tab-new-dot', 'aria-hidden': 'true' })
+                  : null))),
             activeTab === 'bank'
               ? h(BankView, { bank, bankLoading, bankError, bankQuery, setBankQuery, loadBank, updateBank, bankUpdating, bankUpdate })
-              : h(React.Fragment, null,
+              : activeTab === 'quality'
+                ? (() => {
+                    const est = QUALITY_ESTIMATES[qPreset] ?? QUALITY_ESTIMATES.standard
+                    const capCalls = (qScope === 'both' || qScope === 'capability') ? est.cap * 2 : 0
+                    const distCalls = (qScope === 'both' || qScope === 'distribution') ? est.dist * 2 : 0
+                    const totalCalls = capCalls + distCalls
+                    const estDetail = capCalls && distCalls
+                      ? t('qEstimateBoth', { cap: capCalls, dist: distCalls })
+                      : capCalls
+                        ? t('qEstimateCap', { cap: capCalls })
+                        : t('qEstimateDist', { dist: distCalls })
+                    const sameRoute = Boolean(provider && model && provider === refProvider && model === refModel && effort === refEffort)
+                    return h(React.Fragment, null,
+                      h('div', { className: 'dfp-card' },
+                        loading ? h('div', { className: 'dfp-empty' }, t('loading')) : h(React.Fragment, null,
+                          h('div', { className: 'dfp-compare-arena' },
+                            h('section', { className: 'dfp-arena-box is-target', 'aria-label': t('qTargetSection') },
+                              h('div', { className: 'dfp-arena-head' },
+                                h('div', { className: 'dfp-arena-badge-row' },
+                                  h('span', { className: 'dfp-arena-pill target' }, `${t('qTargetSection')} · ${t('qTargetBadge')}`)),
+                                h('div', { className: 'dfp-arena-desc' }, t('qTargetDesc'))),
+                              h('div', { className: 'dfp-arena-fields' },
+                                h('div', { className: 'dfp-field' },
+                                  h('label', null, t('provider')),
+                                  h('select', {
+                                    value: provider,
+                                    disabled: qRunning || pendingAction,
+                                    onChange: e => setProvider(e.target.value),
+                                  }, providers.map(item => h('option', { key: item.id, value: item.id }, `${item.name} (${item.id})`)))),
+                                h('div', { className: 'dfp-field' },
+                                  h('label', null, t('model')),
+                                  h('select', {
+                                    value: model,
+                                    disabled: qRunning || pendingAction || modelsLoading || !models.length,
+                                    onChange: e => setModel(e.target.value),
+                                  }, models.map(item => h('option', { key: item.id, value: item.id }, formatModelLabel(item))))),
+                                h('div', { className: 'dfp-field' },
+                                  h('label', null, t('effort')),
+                                  h('select', {
+                                    value: effort,
+                                    disabled: qRunning || pendingAction || effortLoading || !efforts.length,
+                                    onChange: e => setEffort(e.target.value),
+                                  }, [
+                                    h('option', { key: '', value: '' }, defaultEffort ? `${t('effortDefault')} (${defaultEffort})` : t('effortDefault')),
+                                    ...efforts.filter(item => item.id !== defaultEffort).map(item => h('option', { key: item.id, value: item.id }, item.name || item.id)),
+                                  ])))),
+                            h('div', { className: 'dfp-arena-mid' },
+                              h('div', { className: 'dfp-vs-badge', 'aria-hidden': 'true' }, 'VS'),
+                              h('button', {
+                                type: 'button',
+                                className: 'dfp-swap-btn',
+                                disabled: qRunning || pendingAction || modelsLoading || refModelsLoading || !provider || !refProvider,
+                                title: t('qSwapRoutes'),
+                                'aria-label': t('qSwapRoutes'),
+                                onClick: swapQualityRoutes,
+                              }, h('svg', { width: 15, height: 15, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+                                h('path', { d: 'M3 5.5h10M10.5 3L13 5.5 10.5 8M13 10.5H3M5.5 8L3 10.5 5.5 13', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' })))),
+                            h('section', { className: 'dfp-arena-box is-ref', 'aria-label': t('qRefSection') },
+                              h('div', { className: 'dfp-arena-head' },
+                                h('div', { className: 'dfp-arena-badge-row' },
+                                  h('span', { className: 'dfp-arena-pill ref' },
+                                    h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+                                      h('path', { d: 'M8 1.5l5 2v4c0 3.3-2.1 6-5 7-2.9-1-5-3.7-5-7v-4l5-2z', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round' }),
+                                      h('path', { d: 'M5.7 8.1l1.5 1.5 3.1-3.2', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' })),
+                                    `${t('qRefSection')} · ${t('qRefBadge')}`)),
+                                h('div', { className: 'dfp-arena-desc' }, t('qRefDesc'))),
+                              h('div', { className: 'dfp-arena-fields' },
+                                h('div', { className: 'dfp-field' },
+                                  h('label', null, t('qRefProvider')),
+                                  h('select', {
+                                    value: refProvider,
+                                    disabled: qRunning || pendingAction,
+                                    onChange: e => setRefProvider(e.target.value),
+                                  }, providers.map(item => h('option', { key: item.id, value: item.id }, `${item.name} (${item.id})`)))),
+                                h('div', { className: 'dfp-field' },
+                                  h('label', null, t('qRefModel')),
+                                  h('select', {
+                                    value: refModel,
+                                    disabled: qRunning || pendingAction || refModelsLoading || !refModels.length,
+                                    onChange: e => setRefModel(e.target.value),
+                                  }, refModels.map(item => h('option', { key: item.id, value: item.id }, formatModelLabel(item))))),
+                                h('div', { className: 'dfp-field' },
+                                  h('label', null, t('qRefEffort')),
+                                  h('select', {
+                                    value: refEffort,
+                                    disabled: qRunning || pendingAction || !refEfforts.length,
+                                    onChange: e => setRefEffort(e.target.value),
+                                  }, [
+                                    h('option', { key: '', value: '' }, refDefaultEffort ? `${t('effortDefault')} (${refDefaultEffort})` : t('effortDefault')),
+                                    ...refEfforts.filter(item => item.id !== refDefaultEffort).map(item => h('option', { key: item.id, value: item.id }, item.name || item.id)),
+                                  ]))),
+                              sameRoute ? h('div', { className: 'dfp-ref-same-warn', role: 'status' }, t('qSameRouteHint')) : null)),
+                          h('div', { className: 'dfp-q-opts' },
+                            h('div', { className: 'dfp-field' },
+                              h('label', null, t('qPreset')),
+                              h('select', { value: qPreset, disabled: qRunning || pendingAction, onChange: e => setQPreset(e.target.value) },
+                                h('option', { value: 'quick' }, t('qPresetQuick')),
+                                h('option', { value: 'standard' }, t('qPresetStandard')),
+                                h('option', { value: 'deep' }, t('qPresetDeep')))),
+                            h('div', { className: 'dfp-field' },
+                              h('label', null, t('qScope')),
+                              h('select', { value: qScope, disabled: qRunning || pendingAction, onChange: e => setQScope(e.target.value) },
+                                h('option', { value: 'both' }, t('qScopeBoth')),
+                                h('option', { value: 'capability' }, t('qScopeCap')),
+                                h('option', { value: 'distribution' }, t('qScopeDist')))),
+                            h('div', { className: 'dfp-field' },
+                              h('label', null, t('parallel')),
+                              h('select', { value: qParallel, disabled: qRunning || pendingAction, onChange: e => setQParallel(Number(e.target.value)) },
+                                [1, 2, 3].map(n => h('option', { key: n, value: n }, n))))),
+                          h('div', { className: 'dfp-actions' },
+                            h('button', {
+                              type: 'button',
+                              className: 'dfp-btn dfp-primary',
+                              disabled: qRunning || busy || pendingAction || modelsLoading || refModelsLoading || !provider || !model || !refProvider || !refModel || qRetrying,
+                              onClick: startQuality,
+                            }, qRunning ? t('qRunning') : qJob ? t('qRerun') : t('qStart')),
+                            qRunning ? h('button', { type: 'button', className: 'dfp-btn', disabled: pendingAction || qJob?.status === 'cancelling', onClick: cancelQuality },
+                              qJob?.status === 'cancelling' ? t('cancelling') : t('cancel')) : null,
+                            h('label', { className: 'dfp-check' },
+                              h('input', { type: 'checkbox', checked: qIncludeReplies, disabled: qRunning || pendingAction, onChange: e => setQIncludeReplies(e.target.checked) }),
+                              t('showReplies'))),
+                          h('div', { className: 'dfp-form-foot' },
+                            h('p', { className: 'dfp-note' }, t('qEstimateCalls', { n: totalCalls, detail: estDetail }))))),
+                      error ? h('div', { className: 'dfp-card dfp-error', role: 'alert' }, h('span', null, `${t('error')}: ${error}`)) : null,
+                      qJob
+                        ? h(QualityResultView, { qJob, running: qRunning, onRetry: retryQualityItem, busy: qBusy || pendingAction })
+                        : !loading ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' }, t('qEmpty')) : null,
+                      h('div', { className: 'dfp-card dfp-help' },
+                        h('details', { className: 'dfp-how' },
+                          h('summary', null, t('qHelpTitle')),
+                          h('ul', { className: 'dfp-usage-list' },
+                            h('li', null, t('qHelp1')),
+                            h('li', null, t('qHelp2')),
+                            h('li', null, t('qHelp3'))))))
+                  })()
+                : h(React.Fragment, null,
             activeTab === 'detect' ? h('div', { className: 'dfp-card' },
               loading ? h('div', { className: 'dfp-empty' }, t('loading')) : h(React.Fragment, null,
                 h('div', { className: 'dfp-form' },
@@ -1387,12 +2335,20 @@ window.__ModuleLoader__.load({
                     disabled: pendingAction,
                     onClick: clearAllHistory,
                   }, confirmClear ? t('historyClearConfirm') : t('historyClear')) : null)),
+              h('div', { className: 'dfp-filter-chips', role: 'group' },
+                ['all', 'fingerprint', 'quality'].map(kind => h('button', {
+                  key: kind,
+                  type: 'button',
+                  className: `dfp-chip${historyKindFilter === kind ? ' active' : ''}`,
+                  onClick: () => setHistoryKindFilter(kind),
+                }, t(kind === 'all' ? 'historyFilterAll' : kind === 'fingerprint' ? 'historyFilterFingerprint' : 'historyFilterQuality')))),
               !historyItems.length
                 ? h('div', { className: 'dfp-empty', style: { padding: '20px 12px' } }, t('historyEmpty'))
                 : !filteredHistory.length
                   ? h('div', { className: 'dfp-empty', style: { padding: '20px 12px' } }, t('historyNoMatch'))
                   : h('div', { className: 'dfp-history-list' }, filteredHistory.map(item => {
                       const active = viewedHistory?.id === item.id
+                      const isQuality = item.kind === 'quality'
                       const statusKey = item.status === 'complete'
                         ? 'historyStatusComplete'
                         : item.status === 'cancelled'
@@ -1405,6 +2361,9 @@ window.__ModuleLoader__.load({
                           : 'dfp-tag-bad'
                       const prob = pct(item.mean_probability)
                       const ts = formatTime(item.finished_at || item.created_at)
+                      const targetText = isQuality && item.reference_model
+                        ? `${item.provider}/${item.model} vs ${item.reference_provider}/${item.reference_model}`
+                        : `${item.provider}/${item.model}`
                       return h('div', {
                         key: item.id,
                         role: 'button',
@@ -1420,26 +2379,40 @@ window.__ModuleLoader__.load({
                       },
                         h('div', { className: 'dfp-history-main' },
                           h('div', { className: 'dfp-history-row' },
-                            h('span', { className: 'dfp-history-target', title: `${item.provider}/${item.model}` }, `${item.provider}/${item.model}`),
+                            h('span', { className: 'dfp-history-target', title: targetText }, targetText),
+                            h('span', { className: `dfp-tag ${isQuality ? 'dfp-tag-brand' : ''}` }, isQuality ? t('historyFilterQuality') : t('historyFilterFingerprint')),
                             h('span', { className: `dfp-tag ${statusCls}` }, t(statusKey)),
                             h('span', { className: 'dfp-tag' }, item.source === 'tool' ? t('historySourceTool') : t('historySourcePanel'))),
                           h('div', { className: 'dfp-history-meta' },
                             ts ? h('span', null, ts) : null,
-                            h('span', null, t('historyRounds', { valid: item.valid_rounds, total: item.rounds })),
+                            isQuality
+                              ? h(React.Fragment, null,
+                                  item.preset ? h('span', null, item.preset) : null,
+                                  item.mmd_verdict ? h('span', null, `MMD: ${t(mmdLabelKey(item.mmd_verdict))}`) : null)
+                              : h('span', null, t('historyRounds', { valid: item.valid_rounds, total: item.rounds })),
                             Number.isFinite(item.tokens_per_second) ? h('span', { title: t('throughputHint') }, rateText(item.tokens_per_second)) : null,
                             item.reasoning_effort ? h('span', null, `${t('effort')}: ${item.reasoning_effort}`) : null)),
                         h('div', { className: 'dfp-history-right' },
                           h('div', { className: 'dfp-history-result' },
                             historyLoadingId === item.id
                               ? h('span', { className: 'dfp-meta' }, t('historyLoading'))
-                              : h(React.Fragment, null,
-                                  h('span', {
-                                    className: 'dfp-history-pred',
-                                    title: item.top_candidate_name || item.error || t('unscorable'),
-                                  }, item.top_candidate_name || (item.status === 'complete' ? t('unscorable') : (item.error || t(statusKey)))),
-                                  item.top_candidate_name
-                                    ? h('span', { className: prob ? 'dfp-history-prob' : 'dfp-meta' }, prob || t('noConfidence'))
-                                    : null)),
+                              : isQuality
+                                ? h(React.Fragment, null,
+                                    h('span', { className: 'dfp-history-pred' },
+                                      Number.isFinite(item.overall_score)
+                                        ? `${item.overall_score} / 100`
+                                        : (item.mmd_verdict ? t(mmdLabelKey(item.mmd_verdict)) : (item.error || t(statusKey)))),
+                                    item.risk_level
+                                      ? h('span', { className: `dfp-tag ${riskTagClass(item.risk_level)}` }, t(riskLabelKey(item.risk_level)))
+                                      : null)
+                                : h(React.Fragment, null,
+                                    h('span', {
+                                      className: 'dfp-history-pred',
+                                      title: item.top_candidate_name || item.error || t('unscorable'),
+                                    }, item.top_candidate_name || (item.status === 'complete' ? t('unscorable') : (item.error || t(statusKey)))),
+                                    item.top_candidate_name
+                                      ? h('span', { className: prob ? 'dfp-history-prob' : 'dfp-meta' }, prob || t('noConfidence'))
+                                      : null)),
                           h('button', {
                             type: 'button',
                             className: 'dfp-btn dfp-btn-sm dfp-btn-danger dfp-history-del',
@@ -1450,7 +2423,25 @@ window.__ModuleLoader__.load({
             activeTab === 'detect'
               ? h('div', { ref: resultSectionRef, className: 'dfp-result-area' }, renderRun(true))
               : isViewingHistory
-                ? h('div', { ref: resultSectionRef, className: 'dfp-result-area' }, renderRun(false))
+                ? h('div', { ref: resultSectionRef, className: 'dfp-result-area' },
+                    viewedHistory.kind === 'quality'
+                      ? h(React.Fragment, null,
+                          h('div', { className: 'dfp-card dfp-history-banner', role: 'status' },
+                            h('div', { className: 'dfp-history-banner-info' },
+                              h('div', { className: 'dfp-history-banner-title' },
+                                h('span', null, t('historyViewing')),
+                                h('span', { className: 'dfp-tag dfp-tag-brand' }, t('historyFilterQuality')),
+                                h('span', { className: 'dfp-tag' }, viewedHistory.source === 'tool' ? t('historySourceTool') : t('historySourcePanel'))),
+                              h('div', { className: 'dfp-meta' }, t('historyReadonlyNote'))),
+                            h('div', { className: 'dfp-history-banner-actions' },
+                              h('button', {
+                                className: 'dfp-btn dfp-btn-sm',
+                                disabled: qRunning || pendingAction,
+                                onClick: () => { reuseQualityConfig(viewedHistory); setActiveTab('quality') },
+                              }, t('historyReuse')),
+                              h('button', { className: 'dfp-btn dfp-btn-sm', onClick: () => setViewedHistory(null) }, t('historyClose')))),
+                          h(QualityResultView, { qJob: viewedHistory, running: false, onRetry: null, busy: true }))
+                      : renderRun(false))
                 : null,
             activeTab === 'detect' ? h(React.Fragment, null,
               h('div', { className: 'dfp-card dfp-help' },

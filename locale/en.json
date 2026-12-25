@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "LLM fingerprint detector",
-    "description": "Detect the model behind a registered DSH provider route from the number distributions it writes, using a closed reference bank.",
+    "description": "Fingerprint models against a closed reference bank, plus A/B degradation/quantization comparison with T=0 greedy, MMD, and AI evaluation.",
     "detail": "docs/DETAIL.md"
   }
 }

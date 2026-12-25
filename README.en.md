@@ -70,7 +70,8 @@ Browse all reference models grouped by family in a responsive grid, search by na
 
 | Feature | Description |
 | --- | --- |
-| 🧭 **3-Tab Sidebar Panel** | Dedicated **Detection / History / Model fingerprint bank** tabs with live progress bars, cancellation, and per-sample retry |
+| 🧭 **4-Tab Sidebar Panel** | Dedicated **Detection / History / Model fingerprint bank / A/B check** tabs with live progress bars, cancellation, and per-sample retry |
+| 🩺 **A/B Degradation & Quantization Check** | Compare-only mode with a prominently framed reference baseline card, dynamic randomized probes (reasoning trace, strict JSON/lexical format, tool calling, long-context NIAH, repetition stability), `T=0` greedy trajectory divergence, logprobs-free MMD testing, and reference-model AI summary (with rule-based fallback) via `llm_quality_check` |
 | 🎯 **Clear Visual Hierarchy** | Hero result card highlights the tested target, closest model, confidence bar, and 3 key metric tiles (hits, scored rounds, avg output rate) |
 | ⚡ **Output Rate (tok/s)** | Per-sample, per-round, and overall rates computed from `outputTokens ÷ full request time`; shows “Unavailable” when usage is omitted |
 | 🔄 **Online Bank Sync** | One-click sync from upstream `lm-detector` (with automatic mirror fallback), SHA-256 verification, and hot reload without a plugin release |
@@ -207,7 +208,7 @@ The bundled bank matches the upstream `lm-detector` **2026-12-18** build: **84 m
 - **System prompt drift**: the bank was collected with plain-API prompts; DSH adapters that inject system prompts or rewrite parameters may shift distributions.
 - **Closely related models**: models sharing lineage, distillation, or tokenizers naturally have similar fingerprints.
 - **Throughput definition**: output rate is `provider-reported output tokens ÷ full local request time (including waiting and streaming)`, not pure decode speed, and displays “Unavailable” if the provider omits usage.
-- **Scope**: tokenizer probing and image mode are not included in this version.
+- **Scope**: tokenizer probing and image mode are not included in this version; black-box quality checks cannot identify exact server-side quantization formats (e.g., `AWQ-4bit` / `Q4_K_M`) and report degradation signals and distribution drift only.
 
 ## Acknowledgements
 

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "模型指纹检测",
-    "description": "让模型写一串“随机”整数，用数值分布与参考库比对，检测 DSH 已注册渠道背后实际是哪个模型。",
+    "description": "让模型写一串“随机”整数进行闭集指纹比对，并提供双渠道 A/B 比对体检（含 T=0 贪心、MMD 与 AI 解读）。",
     "detail": "docs/DETAIL.md"
   }
 }

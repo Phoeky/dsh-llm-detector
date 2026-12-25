@@ -12,6 +12,7 @@
  * - `history`：查询最近的检测历史记录。
  */
 import { createHistoryStore } from './lib/history.js'
+import { createQualityRunner } from './lib/quality-runner.js'
 import { createRunner, MAX_ROUNDS, MAX_SAMPLES } from './lib/runner.js'
 import { registerRoutes } from './lib/routes.js'
 import { applyProxyMode, disposeProxy, loadSaved } from './lib/proxy.js'
@@ -21,9 +22,13 @@ export const inject = ['tools', 'llm']
 
 export function apply(ctx) {
   const history = createHistoryStore()
-  const runner = createRunner(ctx, { history })
+  let qualityRunner
+  const runner = createRunner(ctx, { history, isOtherRunning: () => Boolean(qualityRunner?.running) })
+  qualityRunner = createQualityRunner(ctx, { history, isOtherRunning: () => runner.running })
   ctx.provide('llmDetector', runner)
+  ctx.provide('llmQualityDetector', qualityRunner)
   ctx.effect(() => () => runner.dispose(), 'dsh-llm-detector: runner')
+  ctx.effect(() => () => qualityRunner.dispose(), 'dsh-llm-detector: quality-runner')
 
   // 恢复上次选择的出站代理；卸载插件时还原进程原始 fetch。
   ctx.effect(() => {
@@ -34,7 +39,7 @@ export function apply(ctx) {
   }, 'dsh-llm-detector: proxy')
   const tool = {
     name: 'llm_fingerprint',
-    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes 3 real model calls per round (more tokens than a chat turn) and returns a calibrated ranking, not an identity proof.',
+    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes 3 real model calls per round (more tokens than a chat turn) and returns a calibrated ranking, not an identity proof. For quantization or degradation screening and A/B distribution comparison, use llm_quality_check.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -138,6 +143,23 @@ export function apply(ctx) {
                 started_at: { type: 'integer' },
                 finished_at: { type: 'integer' },
                 model_like: { type: 'string' },
+                drift: {
+                  oneOf: [
+                    {
+                      type: 'object',
+                      additionalProperties: false,
+                      properties: {
+                        sample_distance: { type: 'number' },
+                        baseline_median: { type: 'number' },
+                        baseline_p95: { type: 'number' },
+                        shift_ratio: { type: 'number' },
+                        within_p95: { type: 'boolean' },
+                        level: { type: 'string' },
+                      },
+                    },
+                    { type: 'null' },
+                  ],
+                },
                 sequence: { type: 'string' },
                 used_outputs: { type: 'integer' },
                 tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
@@ -330,16 +352,33 @@ export function apply(ctx) {
       }
       if (action === 'history') {
         const limit = Math.max(1, Math.min(50, Math.floor(Number(args.limit) || 10)))
-        const listed = await runner.listHistory({ provider: args.provider ?? '', limit })
+        const listed = await runner.listHistory({ kind: 'fingerprint', provider: args.provider ?? '', limit })
         return {
           action: 'history',
           provider: args.provider ?? '',
           model: '',
           used_default: false,
           history: listed.items.map(item => ({
-            ...item,
+            id: item.id,
+            source: item.source,
+            status: item.status,
+            provider: item.provider,
+            model: item.model,
+            used_default: item.used_default,
+            created_at: item.created_at,
             started_at: item.started_at ?? 0,
             finished_at: item.finished_at ?? 0,
+            error: item.error,
+            reasoning_effort: item.reasoning_effort,
+            rounds: item.rounds,
+            valid_rounds: item.valid_rounds,
+            top_candidate: item.top_candidate,
+            top_candidate_name: item.top_candidate_name,
+            top_candidate_rounds: item.top_candidate_rounds,
+            mean_probability: item.mean_probability,
+            tied: item.tied,
+            tokens_per_second: item.tokens_per_second,
+            throughput_samples: item.throughput_samples,
           })),
           history_total: listed.total,
           notes: [],
@@ -353,12 +392,366 @@ export function apply(ctx) {
 
   ctx.tools.register(tool)
 
+  const qualityTool = {
+    name: 'llm_quality_check',
+    description: 'Run a black-box A/B degradation and quantization comparison between a target DeepSeek Harness provider route and a trusted reference route. Use action=compare to run identical dynamic probes (reasoning trace, strict JSON/lexical formatting, tool calling, long-context NIAH, repetition stability, isomorphic consistency, prompt caching) and/or logprobs-free distribution checks (T=0 greedy trajectory divergence + T=1.0 MMD). Use action=history to read recent persisted comparison records. Cannot identify exact quantization formats (e.g. AWQ-4bit vs Q4_K_M); reports degradation signals and distribution drift only.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['compare', 'history'],
+          description: 'compare (default): A/B target vs reference capability and T=0 greedy / MMD comparison. history: list recent quality comparison records.',
+        },
+        provider: {
+          type: 'string',
+          description: 'Target provider route. Omit to use DSH default model selection.',
+        },
+        model: {
+          type: 'string',
+          description: 'Target model id. Omit with provider to use DSH default model selection.',
+        },
+        reasoning_effort: {
+          type: 'string',
+          description: 'Optional reasoning effort for the target model.',
+        },
+        reference_provider: {
+          type: 'string',
+          description: 'Reference provider route (required for action=compare).',
+        },
+        reference_model: {
+          type: 'string',
+          description: 'Reference model id (required for action=compare).',
+        },
+        reference_reasoning_effort: {
+          type: 'string',
+          description: 'Optional reasoning effort for the reference model.',
+        },
+        preset: {
+          type: 'string',
+          enum: ['quick', 'standard', 'deep'],
+          description: 'Probe intensity preset: quick, standard (default), or deep.',
+        },
+        compare_scope: {
+          type: 'string',
+          enum: ['both', 'capability', 'distribution'],
+          description: 'For action=compare: run both capability probes and MMD distribution test (default), capability only, or distribution only.',
+        },
+        niah_chars: {
+          type: 'integer',
+          description: 'Optional override for long-context NIAH haystack length in characters (0 disables).',
+        },
+        parallel: {
+          type: 'integer',
+          description: 'Concurrent probe calls, 1–3; default 2.',
+        },
+        include_replies: {
+          type: 'boolean',
+          description: 'Include prompts and raw replies in the result; default false.',
+        },
+        limit: {
+          type: 'integer',
+          description: 'Maximum number of history entries for action=history (1–50, default 10).',
+        },
+      },
+      required: ['action'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          action: { type: 'string' },
+          job_id: { type: 'string' },
+          mode: { type: 'string' },
+          status: { type: 'string' },
+          provider: { type: 'string' },
+          model: { type: 'string' },
+          reference_provider: { type: 'string' },
+          reference_model: { type: 'string' },
+          preset: { type: 'string' },
+          compare_scope: { type: 'string' },
+          overall_score: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          risk_level: { type: 'string' },
+          passed_probes: { type: 'integer' },
+          total_scorable: { type: 'integer' },
+          unsupported_probes: { type: 'integer' },
+          failed_probes: { type: 'integer' },
+          repetition_loop_detected: { type: 'boolean' },
+          niah_recall: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          score_delta: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          regression_level: { type: 'string' },
+          reference_score: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          mmd_verdict: { type: 'string' },
+          mmd_p_value: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          mmd2: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          greedy_verdict: { type: 'string' },
+          greedy_early_flip_rate: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          greedy_prefix_match: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          baseline_score_delta: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+          interpretation_source: { type: 'string' },
+          interpretation_model: { type: 'string' },
+          interpretation_headline: { type: 'string' },
+          interpretation_summary: { type: 'string' },
+          interpretation_advice: { type: 'string' },
+          dimensions: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                category: { type: 'string' },
+                label: { type: 'string' },
+                score: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                reference_score: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                delta: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                passed: { type: 'integer' },
+                total: { type: 'integer' },
+                unsupported: { type: 'integer' },
+                failed: { type: 'integer' },
+              },
+            },
+          },
+          notes: { type: 'array', items: { type: 'string' } },
+          history: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                id: { type: 'string' },
+                source: { type: 'string' },
+                mode: { type: 'string' },
+                preset: { type: 'string' },
+                status: { type: 'string' },
+                provider: { type: 'string' },
+                model: { type: 'string' },
+                reference_provider: { type: 'string' },
+                reference_model: { type: 'string' },
+                created_at: { type: 'integer' },
+                finished_at: { type: 'integer' },
+                overall_score: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                risk_level: { type: 'string' },
+                score_delta: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                mmd_verdict: { type: 'string' },
+                mmd_p_value: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                greedy_verdict: { type: 'string' },
+                greedy_early_flip_rate: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+                tokens_per_second: { oneOf: [{ type: 'number' }, { type: 'null' }] },
+              },
+            },
+          },
+          history_total: { type: 'integer' },
+        },
+      },
+      render(_args, value) {
+        if (value.action === 'history') {
+          const items = value.history ?? []
+          if (!items.length) return [{ type: 'text', text: '暂无降智体检历史记录。' }]
+          const lines = items.map((item, i) => {
+            const ts = item.finished_at || item.created_at
+            const t = ts ? new Date(ts).toLocaleString() : ''
+            const score = Number.isFinite(item.overall_score) ? `${item.overall_score} 分` : '—'
+            const mmd = item.mmd_verdict ? ` · MMD=${item.mmd_verdict}${Number.isFinite(item.mmd_p_value) ? `(p=${item.mmd_p_value})` : ''}` : ''
+            const target = item.reference_model ? `${item.provider}/${item.model} vs ${item.reference_provider}/${item.reference_model}` : `${item.provider}/${item.model}`
+            return `${i + 1}. [${t}] ${target} → ${score} (${item.risk_level || item.status})${mmd}`
+          })
+          return [{ type: 'text', text: `最近 ${items.length} 条降智体检历史（共 ${value.history_total ?? items.length} 条）：\n${lines.join('\n')}` }]
+        }
+        const target = `${value.provider}/${value.model}`
+        const lines = [
+          value.mode === 'compare'
+            ? `A/B 降智/分布对比：${target} vs ${value.reference_provider}/${value.reference_model}（${value.preset} / ${value.compare_scope}）`
+            : `单渠道降智体检：${target}（${value.preset}）`,
+        ]
+        if (Number.isFinite(value.overall_score)) {
+          lines.push(`综合健康分：${value.overall_score} / 100（风险等级：${value.risk_level}，通过 ${value.passed_probes}/${value.total_scorable}）`)
+        } else {
+          lines.push(`风险等级：${value.risk_level}`)
+        }
+        if (Number.isFinite(value.baseline_score_delta)) {
+          const sign = value.baseline_score_delta >= 0 ? '+' : ''
+          lines.push(`较上次同模型体检：${sign}${value.baseline_score_delta} 分`)
+        }
+        if (value.mode === 'compare' && Number.isFinite(value.score_delta)) {
+          const sign = value.score_delta >= 0 ? '+' : ''
+          lines.push(`A/B 分差（待测 - 基准）：${sign}${value.score_delta} 分（基准 ${value.reference_score ?? '—'}，退化分级：${value.regression_level}）`)
+        }
+        if (value.mmd_verdict) {
+          lines.push(`MMD 分布检验：${value.mmd_verdict}（p=${value.mmd_p_value ?? '—'}，MMD²=${value.mmd2 ?? '—'}）`)
+        }
+        if (value.greedy_verdict) {
+          const flipPct = Number.isFinite(value.greedy_early_flip_rate) ? `${(value.greedy_early_flip_rate * 100).toFixed(1)}%` : '—'
+          const prefixPct = Number.isFinite(value.greedy_prefix_match) ? `${(value.greedy_prefix_match * 100).toFixed(1)}%` : '—'
+          lines.push(`T=0 贪心轨迹对比：${value.greedy_verdict}（早期翻转率 ${flipPct}，前缀一致率 ${prefixPct}）`)
+        }
+        if (Number.isFinite(value.tokens_per_second)) {
+          lines.push(`平均输出速率：${value.tokens_per_second.toFixed(2)} tok/s`)
+        }
+        if (value.interpretation_headline) {
+          const srcLabel = value.interpretation_source === 'ai'
+            ? `AI 解读 · ${value.interpretation_model}`
+            : '规则解读'
+          lines.push(`综合评价（${srcLabel}）：${value.interpretation_headline}`)
+        }
+        if (value.interpretation_summary) {
+          lines.push(`详细解读：${value.interpretation_summary}`)
+        }
+        if (value.interpretation_advice) {
+          lines.push(`建议：${value.interpretation_advice}`)
+        }
+        for (const dim of value.dimensions ?? []) {
+          const sc = Number.isFinite(dim.score) ? `${dim.score}` : '—'
+          const delta = Number.isFinite(dim.delta) ? ` (Δ${dim.delta >= 0 ? '+' : ''}${dim.delta})` : ''
+          const unsup = dim.unsupported ? ` [不支持 ${dim.unsupported}]` : ''
+          lines.push(`  - ${dim.label}: ${sc}${delta} (${dim.passed}/${dim.total})${unsup}`)
+        }
+        for (const note of value.notes ?? []) lines.push(`注意：${note}`)
+        return [{ type: 'text', text: lines.join('\n') }]
+      },
+    },
+    timeoutMs: 900_000,
+    async execute(args, exec) {
+      const qRunner = ctx.llmQualityDetector
+      const action = args.action ?? 'compare'
+      if (action === 'history') {
+        const limit = Math.max(1, Math.min(50, Math.floor(Number(args.limit) || 10)))
+        const listed = await ctx.llmDetector.listHistory({ kind: 'quality', provider: args.provider ?? '', limit })
+        return {
+          action: 'history',
+          job_id: '',
+          mode: '',
+          status: 'complete',
+          provider: args.provider ?? '',
+          model: '',
+          reference_provider: '',
+          reference_model: '',
+          preset: '',
+          compare_scope: '',
+          overall_score: null,
+          risk_level: '',
+          passed_probes: 0,
+          total_scorable: 0,
+          unsupported_probes: 0,
+          failed_probes: 0,
+          repetition_loop_detected: false,
+          niah_recall: null,
+          tokens_per_second: null,
+          score_delta: null,
+          regression_level: '',
+          reference_score: null,
+          mmd_verdict: '',
+          mmd_p_value: null,
+          mmd2: null,
+          greedy_verdict: '',
+          greedy_early_flip_rate: null,
+          greedy_prefix_match: null,
+          baseline_score_delta: null,
+          interpretation_source: '',
+          interpretation_model: '',
+          interpretation_headline: '',
+          interpretation_summary: '',
+          interpretation_advice: '',
+          dimensions: [],
+          notes: [],
+          history: listed.items.map(item => ({
+            id: item.id,
+            source: item.source,
+            mode: item.mode,
+            preset: item.preset,
+            status: item.status,
+            provider: item.provider,
+            model: item.model,
+            reference_provider: item.reference_provider,
+            reference_model: item.reference_model,
+            created_at: item.created_at,
+            finished_at: item.finished_at ?? 0,
+            overall_score: item.overall_score,
+            risk_level: item.risk_level,
+            score_delta: item.score_delta,
+            mmd_verdict: item.mmd_verdict,
+            mmd_p_value: item.mmd_p_value,
+            greedy_verdict: item.greedy_verdict,
+            greedy_early_flip_rate: item.greedy_early_flip_rate,
+            tokens_per_second: item.tokens_per_second,
+          })),
+          history_total: listed.total,
+        }
+      }
+      const snap = await qRunner.execute({
+        ...args,
+        mode: 'compare',
+        source: 'tool',
+        include_replies: args.include_replies ?? false,
+        signal: exec.signal,
+      })
+      const compMap = new Map((snap.comparison?.dimensions ?? []).map(d => [d.category, d]))
+      const dims = (snap.target_summary?.dimensions ?? []).map(d => {
+        const c = compMap.get(d.category)
+        return {
+          category: d.category,
+          label: d.label,
+          score: d.score,
+          reference_score: c?.reference_score ?? null,
+          delta: c?.delta ?? null,
+          passed: d.passed,
+          total: d.total,
+          unsupported: d.unsupported,
+          failed: d.failed,
+        }
+      })
+      return {
+        action,
+        job_id: snap.id,
+        mode: snap.mode,
+        status: snap.status,
+        provider: snap.provider,
+        model: snap.model,
+        reference_provider: snap.reference_provider,
+        reference_model: snap.reference_model,
+        preset: snap.options.preset,
+        compare_scope: snap.options.compareScope,
+        overall_score: snap.summary.overall_score,
+        risk_level: snap.summary.risk_level,
+        passed_probes: snap.summary.passed_probes,
+        total_scorable: snap.summary.total_scorable,
+        unsupported_probes: snap.target_summary?.unsupported_probes ?? 0,
+        failed_probes: snap.target_summary?.failed_probes ?? 0,
+        repetition_loop_detected: Boolean(snap.target_summary?.repetition_loop_detected),
+        niah_recall: snap.target_summary?.niah_recall ?? null,
+        tokens_per_second: snap.summary.tokens_per_second,
+        score_delta: snap.summary.score_delta,
+        regression_level: snap.summary.regression_level,
+        reference_score: snap.reference_summary?.overall_score ?? null,
+        mmd_verdict: snap.summary.mmd_verdict,
+        mmd_p_value: snap.summary.mmd_p_value,
+        mmd2: snap.mmd?.mmd2 ?? null,
+        greedy_verdict: snap.summary.greedy_verdict,
+        greedy_early_flip_rate: snap.summary.greedy_early_flip_rate,
+        greedy_prefix_match: snap.summary.greedy_prefix_match,
+        baseline_score_delta: snap.baseline_diff?.score_delta ?? null,
+        interpretation_source: snap.interpretation?.source ?? '',
+        interpretation_model: snap.interpretation?.model ?? '',
+        interpretation_headline: snap.interpretation?.headline ?? '',
+        interpretation_summary: snap.interpretation?.summary ?? '',
+        interpretation_advice: snap.interpretation?.advice ?? '',
+        dimensions: dims,
+        notes: snap.notes,
+        history: [],
+        history_total: 0,
+      }
+    },
+  }
+  ctx.tools.register(qualityTool)
+
   // 左侧边页面通过 DSH 的 connection.fetch 认证路由调用同一个 runner；
   // 没有 connection 的 profile（例如纯 headless）仍可使用模型工具。
   if (typeof ctx.inject === 'function') {
     ctx.inject(['connection'], (connCtx) => {
       if (typeof connCtx.connection?.fetch?.register === 'function') {
-        registerRoutes(connCtx, runner)
+        registerRoutes(connCtx, runner, qualityRunner)
       }
     })
   }

@@ -106,8 +106,9 @@ function createMockContext({ withConnection = true, providers, modelsByProvider 
 const { ctx, routes, registeredTools, injectedServices } = createMockContext({ withConnection: true })
 apply(ctx)
 
-assert.equal(registeredTools.length, 1, '应注册 llm_fingerprint 工具')
+assert.equal(registeredTools.length, 2, '应注册 llm_fingerprint 与 llm_quality_check 两个工具')
 assert.equal(registeredTools[0].name, 'llm_fingerprint')
+assert.equal(registeredTools[1].name, 'llm_quality_check')
 assert.deepEqual(injectedServices, [['connection']], '应注入 connection 而非 webServer')
 
 // DSH 工具输出只接受 JSON Schema 的受限子集：`type` 必须是单一类型字符串，
@@ -125,7 +126,7 @@ const assertToolSchemaSubset = (schema) => {
     for (const [index, branch] of (node.oneOf ?? []).entries()) queue.push({ node: branch, path: `${path}.oneOf[${index}]` })
   }
 }
-assertToolSchemaSubset(registeredTools[0].output.schema)
+for (const registered of registeredTools) assertToolSchemaSubset(registered.output.schema)
 
 const expectedMethods = {
   '/api/llm-detector/bootstrap': ['GET'],
@@ -145,6 +146,10 @@ const expectedMethods = {
   '/api/llm-detector/history/item': ['GET'],
   '/api/llm-detector/history/delete': ['POST'],
   '/api/llm-detector/history/clear': ['POST'],
+  '/api/llm-detector/quality/start': ['POST'],
+  '/api/llm-detector/quality/job': ['GET'],
+  '/api/llm-detector/quality/cancel': ['POST'],
+  '/api/llm-detector/quality/retry': ['POST'],
 }
 assert.equal(routes.size, Object.keys(expectedMethods).length, '应注册全部预期路由')
 for (const [path, methods] of Object.entries(expectedMethods)) {
@@ -202,7 +207,7 @@ for (const model of bank.models) {
 }
 
 // 3. 写操作缺少或错误令牌均应返回 403
-for (const writePath of ['/api/llm-detector/start', '/api/llm-detector/cancel', '/api/llm-detector/retry', '/api/llm-detector/proxy/apply', '/api/llm-detector/proxy/test', '/api/llm-detector/history/delete', '/api/llm-detector/history/clear', '/api/llm-detector/bank/update']) {
+for (const writePath of ['/api/llm-detector/start', '/api/llm-detector/cancel', '/api/llm-detector/retry', '/api/llm-detector/proxy/apply', '/api/llm-detector/proxy/test', '/api/llm-detector/history/delete', '/api/llm-detector/history/clear', '/api/llm-detector/bank/update', '/api/llm-detector/quality/start', '/api/llm-detector/quality/cancel', '/api/llm-detector/quality/retry']) {
   const missing = await callRoute(writePath, { method: 'POST', body: '{}' })
   assert.equal(missing.status, 403, `${writePath} 缺少令牌应返回 403`)
   const wrong = await callRoute(writePath, {
@@ -294,6 +299,46 @@ const clearRes = await callRoute('/api/llm-detector/history/clear', {
 assert.equal(clearRes.status, 200)
 assert.equal((await clearRes.json()).ok, true)
 
+// 5b. 降智体检路由生命周期：缺少基准渠道应 400 -> start -> job -> cancel -> history?kind=quality
+const qMissingRef = await callRoute('/api/llm-detector/quality/start', {
+  method: 'POST',
+  headers: authHeaders,
+  body: JSON.stringify({ preset: 'quick', provider: 'mock', model: 'mock-model', parallel: 1 }),
+})
+assert.equal(qMissingRef.status, 400, '缺少基准渠道时应返回 400')
+
+const qStartRes = await callRoute('/api/llm-detector/quality/start', {
+  method: 'POST',
+  headers: authHeaders,
+  body: JSON.stringify({
+    preset: 'quick',
+    provider: 'mock',
+    model: 'mock-model',
+    reference_provider: 'mock',
+    reference_model: 'mock-model',
+    parallel: 1,
+  }),
+})
+assert.equal(qStartRes.status, 200)
+const qStarted = await qStartRes.json()
+assert.ok(qStarted.id, '应返回体检作业 id')
+const qJobRes = await callRoute(`/api/llm-detector/quality/job?id=${encodeURIComponent(qStarted.id)}`)
+assert.equal(qJobRes.status, 200)
+const qCancelRes = await callRoute('/api/llm-detector/quality/cancel', {
+  method: 'POST',
+  headers: authHeaders,
+  body: JSON.stringify({ id: qStarted.id }),
+})
+assert.equal(qCancelRes.status, 200)
+for (let i = 0; i < 40; i++) {
+  const snap = await (await callRoute(`/api/llm-detector/quality/job?id=${encodeURIComponent(qStarted.id)}`)).json()
+  if (snap.status !== 'running' && snap.status !== 'cancelling') break
+  await new Promise(resolve => setTimeout(resolve, 50))
+}
+const qHist = await (await callRoute('/api/llm-detector/history?kind=quality')).json()
+assert.equal(qHist.items.length, 1)
+assert.equal(qHist.items[0].kind, 'quality')
+
 // 6. 卸载清理所有已注册路由
 ctx.disposeAll()
 assert.equal(routes.size, 0, '插件卸载后应清理所有 Fetch 路由')
@@ -301,7 +346,7 @@ assert.equal(routes.size, 0, '插件卸载后应清理所有 Fetch 路由')
 // 7. 无 connection 的 headless 场景仍能正常注册工具
 const headless = createMockContext({ withConnection: false })
 apply(headless.ctx)
-assert.equal(headless.registeredTools.length, 1)
+assert.equal(headless.registeredTools.length, 2)
 assert.equal(headless.routes.size, 0)
 headless.ctx.disposeAll()
 
