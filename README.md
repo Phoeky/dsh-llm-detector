@@ -192,7 +192,8 @@ flowchart LR
 
 - **模式**：`short`（默认，上游原版无背景）、`long`（仅长批）、`pair`（同一组题面短批 + 长批各跑一批）。
 - **合成背景**：2000 / 8000 / 32000 字符三档，固定种子可复现；背景与衔接语**不含任何阿拉伯数字**（否则会被 `parseNumbers` 当成本次回答的指纹输入）；`chars=0` 时提示词与上游逐字节一致。
-- **判据与三态结论**：Hellinger 距离、末位数字全变差、一阶自相关变化、首选候选是否相同；`stable`（分布未越过同长度校准基线且首选候选一致）/ `length-drift`（长度相关漂移）/ `undetermined`（无法判定，样本不足、序列退化或缺少候选）。距离阈值**不套固定绝对值**：用参考库同模型同长度参考回答随机拆分出同分布基线（中位数 / p95）来判断；校准不可用时只展示距离、不判漂移。`summarizeBatch` 先按有效数字数（≥80 或 55%）过滤截断样本，并用与 `analyze()` 相同的序列检查排除恒定/程序生成的退化序列。
+- **判据与三态结论**：Hellinger 距离、末位数字全变差、一阶自相关变化、首选候选是否相同；`stable`（未越过显著性阈值且首选候选一致）/ `length-drift`（长度相关漂移）/ `undetermined`（无法判定，样本不足、序列退化、首选缺失或没有可用校准）。**不套固定绝对值，也不再用参考库排名特征做同长度基线**：在同一 355 桶**原始计数空间**里，把短批与长批**实际有效**（批内去重后）的数字合并重排，共做 `B=999` 次蒙特卡洛置换，单侧 `p=(1+#{H*≥H_obs})/(B+1)`，只有 `p ≤ α=0.025` 才判越过显著性阈值（`calibrationStatus='permutation-null'`）；零分布的中位数与 p95 只用于展示，**不是判定线**。首选候选变化只作提示，不参与漂移判定。`summarizeBatch` 按有效数字数（≥80 或 55%）过滤截断样本，逐条排除恒定/短周期（含近周期）与低多样性（不同取值 < 20）输出，并按解析后的有序数字序列做批内去重（含被题面长度截成不同长度的同一条回答的完整前缀副本，只留最长一条）；任一侧去重/门控后不足 2 条则不判。没有可用校准时只展示距离、不判漂移。
+- **蒙特卡洛近似与限制**：置换零分布只对「同分布下的独立抽样、交换统计量等价于合并样本上无放回重排」成立。同一回答内部以及批内复用并非独立（复用副本已在 `summarizeBatch` 按有序数字去重剔除，不计入数字总量），不同回答之间即便同源也可能存在序列相关、近重复或受题面影响，并非严格可交换；相同/前缀门控不是一般的近重复检测。有限次重排 `B=999` 给出的 p 值是蒙特卡洛近似（标准误差量级约 `sqrt(p(1-p)/B)`），**不是精确检验，也不代表线上误报率**。`p95` 是零分布的分位数描述，不用于判定。历史记录仍保留旧版参考库同长度 null（按 p95 判定）的字段，界面会与当前口径分开显示并注明仅供参考。
 - **边界**：参考库的 4,069 条参考回答全部是无背景短题采集的，所以长上下文模式**只做同一渠道自比对**，不给出跨模型的长上下文候选排名；长批排名仅作参考，结论只是长度相关线索，**不构成身份认证，也不能单独作为换模证据**。长背景随每道题重复发送，输入 token 成倍增加，默认关闭。
 
 完整数学公式与实现细节见 [docs/principle-and-implementation.md](docs/principle-and-implementation.md)。
@@ -245,6 +246,9 @@ node scripts/retry-live-test.mjs     # 离线：采样期间的单样本重试
 node scripts/throughput-test.mjs     # 离线：输出速率采样与汇总
 node scripts/data-reload-test.mjs    # 离线：参考库热重载与只读清单
 node scripts/bank-sync-test.mjs      # 离线：上游指纹库同步与校验
+node scripts/longctx-test.mjs         # 离线：长上下文置换校准、退化/去重门控、三态判据（45 例）
+node scripts/longctx-runner-test.mjs  # 离线：假模型流走 runner 的 short/long/pair、重试、取消、历史与校准文案
+node scripts/longctx-e2e.mjs <tgz>   # 离线：解包发布的 tgz，在隔离临时目录走 HTTP 路由端到端冒烟
 
 # 真实联调（需要已认证的 DSH_COOKIE 或 DSH_CONNECT_TOKEN）
 node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017
@@ -263,6 +267,7 @@ node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017
 | `lib/detect.js` | 经 `ctx.llm.stream` 采样与截断判定 |
 | `lib/detector.js` | 候选排名、置信度校准与结论生成 |
 | `lib/challenge.js` | 五语种随机整数挑战生成 |
+| `lib/longctx.js` | 长上下文身份对齐：Hellinger/末位/自相关、置换零分布校准与批内去重/退化门控 |
 | `lib/data.js`、`lib/codec.js` | 参考库加载（同步目录优先、热重载）与二进制检测器解码 |
 | `lib/proxy.js` | 出站代理支持（直连 / 系统 / 手动，可通过 `/api/llm-detector/proxy/*` 配置） |
 

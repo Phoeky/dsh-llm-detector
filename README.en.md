@@ -209,7 +209,8 @@ The bundled bank matches the upstream `lm-detector` **2026-12-18** build: **84 m
 - **Closely related models**: models sharing lineage, distillation, or tokenizers naturally have similar fingerprints.
 - **Throughput definition**: output rate is `provider-reported output tokens ÷ full local request time (including waiting and streaming)`, not pure decode speed, and displays “Unavailable” if the provider omits usage.
 - **Scope**: tokenizer probing and image mode are not included in this version; black-box quality checks cannot identify exact server-side quantization formats (e.g., `AWQ-4bit` / `Q4_K_M`) and report degradation signals and distribution drift only.
-- **Long-context mode** (`mode=long` / `pair`): the reference bank was collected with no background, so long-batch closed-set rankings are for reference only. `pair` compares the short and long batches of the same route (Hellinger distance, last-digit TV, lag-1 autocorrelation delta, top-1 agreement) and reports a three-state verdict (`stable` / `length-drift` / `undetermined`); it is a length-related lead, not proof of identity or of a model swap. Background is re-sent with every challenge, so input tokens grow significantly.
+- **Long-context mode** (`mode=long` / `pair`): the reference bank was collected with no background, so long-batch closed-set rankings are for reference only. `pair` compares the short and long batches of the same route: Hellinger distance, last-digit TV, lag-1 autocorrelation delta and top-1 agreement produce a three-state verdict (`stable` / `length-drift` / `undetermined`); it is a length-related lead, not proof of identity or of a model swap. Background is re-sent with every challenge, so input tokens grow significantly.
+- **Long-context calibration (Monte Carlo permutation, approximate)**: no fixed absolute distance threshold is used, and the reference ranker is not used as a same-length baseline. In the raw 355-bin **count space**, the actually valid (within-batch deduplicated) numbers of the short and long batches are pooled and permuted `B=999` times, then split back at each side's real total number count; the one-sided `p = (1 + #{H* ≥ H_obs}) / (B + 1)` is compared with `α = 0.025` (`p ≤ α` flags a length-related lead, `calibrationStatus='permutation-null'`). The permutation null's median and p95 are **display only, not a decision line**; a changed top-1 candidate is a hint only and never triggers drift. `summarizeBatch` drops truncated/too-short replies, constant or near-constant and short-period replies, low-diversity replies (<20 distinct values), and within-batch copies keyed by the parsed ordered number sequence (including complete-prefix copies of one reply truncated to different lengths, keeping only the longest); fewer than 2 valid samples on either side after dedup/gating gives `undetermined`. **Limits**: the permutation null assumes independent, exchangeable draws under the same distribution; numbers inside one reply and reused replies are not independent (copies are removed from the totals), different replies may still be correlated or near-duplicates, and identical/prefix gating is not general near-duplicate detection. With finite `B=999` the p-value is a Monte Carlo approximation (standard-error scale about `sqrt(p(1-p)/B)`), **not an exact test and not an online false-positive rate**. Historical records keep their legacy reference same-length null (p95 decision) fields and are shown separately as historical only.
 
 ## Acknowledgements
 
@@ -236,6 +237,9 @@ node scripts/retry-live-test.mjs     # offline: in-flight single-sample retry
 node scripts/throughput-test.mjs     # offline: output-rate sampling and aggregates
 node scripts/data-reload-test.mjs    # offline: reference bank hot reload and manifest
 node scripts/bank-sync-test.mjs      # offline: upstream sync, verification and no-downgrade
+node scripts/longctx-test.mjs         # offline: long-context permutation calibration, dedup/degenerate gating, verdicts (45 cases)
+node scripts/longctx-runner-test.mjs  # offline: fake model streams through runner short/long/pair, retry, cancellation, history and calibration wording
+node scripts/longctx-e2e.mjs <tgz>   # offline: unpack the released tgz and smoke-test HTTP routes end-to-end in an isolated temp dir
 
 # Live check against DSH (requires DSH_COOKIE or DSH_CONNECT_TOKEN)
 node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017
@@ -254,6 +258,7 @@ node scripts/ui-flow.mjs codearts deepseek-v4.1-flash-1017
 | `lib/detect.js` | Streaming sampling via `ctx.llm.stream` and truncation checks |
 | `lib/detector.js` | Candidate ranking, calibration and decision logic |
 | `lib/challenge.js` | Five-language random-integer challenge generator |
+| `lib/longctx.js` | Long-context self-comparison: Hellinger/last-digit/autocorrelation, permutation null calibration, within-batch dedup and degenerate-reply gating |
 | `lib/data.js`, `lib/codec.js` | Reference bank loader (synced dir preferred, hot reload) and binary codec |
 | `lib/proxy.js` | Outbound proxy support (direct / system / manual via `/api/llm-detector/proxy/*`) |
 

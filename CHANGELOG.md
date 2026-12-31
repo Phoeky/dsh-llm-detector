@@ -3,6 +3,26 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.7.2] - 2026-12-31
+
+### 修复（7330657 六项 + 复审返修）
+
+- **P1 校准输入不是原始频率**：`lib/longctx.js` 的 `calibrateNull(shortBatch, longBatch, { permutations, seed })` 改为在**原始 355 桶计数空间**做同长度同空间蒙特卡洛置换检验：把两侧**批内去重后**的有效数字合并重排，再按两侧实际有效数字总数切开；`B=999`（不是精确枚举），单侧 `p = (1 + #{H* ≥ H_obs}) / (B + 1)`，判定线 `p ≤ α = 0.025`。参考库的排名特征不再参与校准，也删除了把它平方当频率的做法；零分布的 `median` / `p95` 只用于展示，不是判定线。CLI 合成实测（仅假流，不是真实模型）：`p` 的蒙特卡洛标准误差量级约 `sqrt(p(1-p)/B)`。
+- **P1 首选变化绕过校准**：首选候选不同只写 `candidateChanged` / `hints` / `notes` 作提示，不进入 `flags`、不触发 `length-drift`，也不阻止 `stable`；没有可用校准、任一侧有效数字缺失或候选缺失时一律 `undetermined`（`hellinger=null`、无 flags），不再拿固定绝对值判漂移。
+- **P1 有效样本量失配**：`lib/runner.js` 把两侧原始 `samples`（长批带 `chars`）传给 `evaluateLongContext`，校准只用 `summarizeBatch` 过滤后得到的有效样本与真实数字总量（例如请求 2 对 3、短侧一条失败时 pooled 为 600/900，而不是 k×每条期望数）；`k` 与请求条数不参与校准。
+- **P2 周期/低多样性/恒定样本污染**：`summarizeBatch` 逐条剔除 `shortPeriod=1`（含 ≥90% 位置相同的近恒定）、短周期 `period ≥ 2`、低多样性（不同取值 < 20）的输出，并把数量记入 `excludedDegenerate`；恒定混入不再被批中位数掩盖。批内按解析后的有序数字序列去重（含「完整短序列是另一条长回答的完整前缀」的截断副本，只保留最长的一条；共享前缀后分叉的两条都保留），`excludedDuplicates` 计数与数字、计数、用量同步；**不跨批去重**。去重与门控后任一侧不足 2 条 → `undetermined`。
+- **P2 错误轮重建重复**：`rebuildLongContext(job, failure)` 按 `linkRound` 建槽位，同轮已有 `complete`/`error` 时合并为唯一一条 `status='error'`，错误说明去重且幂等；取消保留已完成批次、不伪造 error 轮，被取消批次的样本标为 `cancelled` 并可单独重试。
+- **P2 仅长批费用说明错误**：`notesFor`、工具 `llm_fingerprint` 的 descriptions、客户端中英文费用说明统一为默认每批 3 条时 **short 3 次 / long 3 次 / pair 6 次**，写明只有 `pair` 翻倍。
+- **P2 关闭回复裁剪加固**：`redactLongContext(…, includeReplies=false)` 同时裁掉 `numbers`、`counts`、`lastDigits`（保留 `numbersCount`），显式开启才返回完整序列。
+- **P3 中英文校准解读与判据一致**：`client.js` 新增 `longCalibrationKind` / `describeLongCalibration`。新记录（`calibrationStatus='permutation-null'`）明确写「同长度同空间蒙特卡洛置换零分布、999 次重排、p=… ≤/> α=0.025 → 越过/未越过显著性阈值」，零分布 p95 标为「仅展示，不是判定线」；`p=α` 判越过，与 `lib/longctx.js` 的 `pValue <= alpha` 一致；缺 p/α 时只展示不判读。历史记录（`reference-null` 或未标方法）保留旧的参考库同长度 null / p95 口径并注明仅供参考，不与新口径混称。`lib/runner.js` 的 `longContextNotes` 同步改写为置换检验说明并引用 `DRIFT_THRESHOLDS`（999 次、α=0.025）而不是硬编码。
+
+### 变更
+
+- `lib/longctx.js` 文档与注释明确：同分布置换零分布对「独立抽样、可交换」的假设敏感；同一回答内部或不同回答之间可能存在序列相关、近重复、受题面长度影响，批内复制已在 `summarizeBatch` 去重但不代表所有近重复都被识别；有限次 B 次重排给出的是蒙特卡洛近似 p 值，不是精确检验，不能当作线上误报率。
+- `scripts/longctx-test.mjs` 扩展到 45 例：同空间置换契约、无校准/旧形状不判、候选变化仅提示、短周期/低多样性/恒定逐条排除、批内完全相同与完整前缀截断副本去重、不同分隔符/前缀的同一序列判重、不跨批去重、去重后不足 2 条不判、强/轻漂移检出、真实 `analyze()` + 冻结 `detector.bin` 的 `results` 契约、种子 97 与留出种子的同源误报率与检出率（合成数据）。
+- `scripts/longctx-runner-test.mjs` 扩到 16 项：两侧原始样本与真实数字量、重试后内存/历史/磁盘同步（`short_batch 1→2`）、取消后历史与取消后长批重试 `0→1→2`、多轮按 `linkRound` 独立配对、错误轮唯一、默认裁剪、3/3/6 说明、旧/新校准中英文解读、浏览器无 `process` 沙箱加载；mock 流改为每条回答用独立确定种子（`shiftLong` 长批每条独立种子且取值上界 220 的强漂移正例），并新增「长批返回同一条固定序列副本 → 去重后只剩 1 条 → `undetermined`」负例。
+- `scripts/longctx-e2e.mjs` 默认版本改为从仓库 `package.json` 读取，新增默认关闭回复时快照与历史均不含 `numbers`/`counts`/`lastDigits` 的断言。
+
 ## [1.7.1] - 2026-12-31
 
 ### 修复（评审整改）

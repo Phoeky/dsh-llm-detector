@@ -9,9 +9,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const tgz = resolve(process.argv[2] || 'dsh-llm-detector-1.7.1.tgz')
+const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const rootPkg = JSON.parse(await readFile(join(rootDir, 'package.json'), 'utf8'))
+const tgz = resolve(process.argv[2] || `dsh-llm-detector-${rootPkg.version}.tgz`)
 const work = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-e2e-'))
 console.log('workdir:', work)
 
@@ -27,7 +29,7 @@ assert.equal(files.some(f => f.includes('longctx-test') || f.includes('scripts/'
 console.log('  ok  tgz 含 lib/longctx.js 且不含测试脚本')
 
 const pkg = JSON.parse(await readFile(join(unpackDir, 'package.json'), 'utf8'))
-assert.equal(pkg.version, '1.7.1')
+assert.equal(pkg.version, rootPkg.version, 'tgz 版本应与仓库 package.json 一致')
 assert.equal(pkg.name, 'dsh-llm-detector')
 console.log('  ok  package.json name/version 正确')
 
@@ -65,14 +67,29 @@ const tools = []
 const provided = new Map()
 let callCount = 0
 const longPromptSeen = []
+let failNextShort = false
+let hangLong = false
 const llm = {
   listProviders: () => [{ id: 'mock', name: 'Mock' }],
   listModels: async () => [{ id: 'mock-model', name: 'Mock model' }],
   resolveModelInfo: async () => ({ reasoning: { defaultEffort: 'low', efforts: [{ id: 'low', name: 'Low' }] } }),
-  async *stream({ messages }) {
+  async *stream({ messages, signal }) {
     callCount += 1
     const prompt = messages?.[0]?.content?.[0]?.text ?? ''
-    if (prompt.length > 1500) longPromptSeen.push(prompt.length)
+    const isLong = prompt.length > 1500
+    if (failNextShort && !isLong) {
+      failNextShort = false
+      yield { type: 'finish', reason: { kind: 'error', failure: { message: '模拟网络失败', code: 'mock' } } }
+      return
+    }
+    if (hangLong && isLong) {
+      await new Promise((_, reject) => {
+        const onAbort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        if (signal?.aborted) return onAbort()
+        signal?.addEventListener('abort', onAbort, { once: true })
+      })
+    }
+    if (isLong) longPromptSeen.push(prompt.length)
     yield { type: 'text-delta', index: 0, text: modelLikeNumbers(callCount * 97 + (prompt.length > 1500 ? 5 : 0)).join(', ') }
     yield { type: 'finish', reason: { kind: 'stop' } }
   },
@@ -173,6 +190,33 @@ await new Promise(r => setTimeout(r, 100))
 const rawHistory = JSON.parse(await readFile(process.env.DSH_LLM_DETECTOR_HISTORY_FILE, 'utf8'))
 assert.ok(rawHistory.entries.some(e => e.id === id && e.long_context))
 console.log('  ok  历史记录含 detect_mode / long_chars 与 long_context 快照')
+
+// 默认 includeReplies=false 时，经 HTTP 路由返回的快照与历史里都不带 numbers/counts/lastDigits
+{
+  const startedClosed = await callRoute('/api/llm-detector/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-llm-detector-token': boot.token },
+    body: JSON.stringify({ provider: 'mock', model: 'mock-model', mode: 'pair', long_chars: 2000, rounds: 1, samples_per_round: 2, parallel: 1, includeReplies: false }),
+  })
+  assert.equal(startedClosed.status, 200)
+  const closedId = (await startedClosed.json()).id
+  let closedSnap
+  for (let i = 0; i < 200; i++) {
+    await new Promise(r => setTimeout(r, 50))
+    closedSnap = await (await callRoute(`/api/llm-detector/job?id=${encodeURIComponent(closedId)}`)).json()
+    if (closedSnap.status !== 'running' && closedSnap.status !== 'cancelling') break
+  }
+  assert.equal(closedSnap.status, 'complete')
+  const lcText = JSON.stringify(closedSnap.long_context)
+  assert.equal(lcText.includes('"numbers"'), false, '关闭回复时不应返回 numbers')
+  assert.equal(lcText.includes('"counts"'), false, '关闭回复时不应返回 counts')
+  assert.equal(lcText.includes('"lastDigits"'), false, '关闭回复时不应返回 lastDigits')
+  assert.ok(closedSnap.long_context[0].short_batch.numbersCount > 0, '保留 numbersCount 计数')
+  const closedHistItem = await (await callRoute(`/api/llm-detector/history/item?id=${encodeURIComponent(closedId)}`)).json()
+  assert.equal(JSON.stringify(closedHistItem.long_context).includes('"numbers"'), false, '历史读取同样裁剪')
+  console.log('  ok  HTTP 默认关闭回复：快照与历史均不含 numbers/counts/lastDigits')
+}
+
 
 // 工具 schema 子集校验（与 routes-test 同口径）
 for (const tool of tools) {
