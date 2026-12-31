@@ -3,6 +3,24 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.7.1] - 2026-12-31
+
+### 修复（评审整改）
+
+- **P1 候选字段错配**：`compareBatches` 的 `candidateNames()` 改读 `analyze()` 真实返回的 `results` 字段（此前读 `ranking`/`candidates`，稳定分支不可达）；补真实分析器契约测试。
+- **P1 固定阈值把抽样波动当漂移**：`hellinger`/`lastDigit`/`lagOne` 不再套固定绝对值；新增 `calibrateNull(artifact, k)` 用参考库同模型同长度参考回答随机拆分出「同分布」基线（中位数 / p95），实测参考库 k=3 的 Hellinger 中位约 0.42、p95 约 0.51、合成同分布约 0.33，说明 0.12 阈值必误报。没有可用校准基线时只展示距离、不判漂移（`calibrationStatus='unavailable'`）。
+- **P1 退化序列仍判漂移**：`summarizeBatch` 先按有效数字数（≥80 或 55%）过滤截断/无数字样本，再用与 `analyze()` 同一套序列检查（`sequenceModelLike`）标记 `modelLike`；恒定值或程序生成的退化序列直接判 `undetermined`，不再进入漂移判定。
+- **P2-1 重试后对照与历史保留旧数值**：`runner.js` 抽出 `rebuildLongContext(job)`，重试样本重算单批后按 `linkRound` 重建并替换对应条目，再保存快照，`short_batch.samples` 等不再停留在重试前数值。
+- **P2-2 `include_replies=false` 仍返回完整数字序列**：`long_context` 在默认（关闭回复）下经 `redactLongContext` 去掉 `numbers`（保留 `numbersCount`），显式开启才返回序列。
+- **P2-3 异常收尾把不同轮短长批配在一起**：异常路径改用按 `linkRound` 分组重建，失败轮次条目写 `status='error'` 而不是逆序查找配错。
+- **P2-4 工具说明低报调用次数**：`llm_fingerprint` 的 `rounds` / `samples_per_round` / 总说明改为按模式给出（`pair` 每轮 2 倍调用），并更新 `notesFor` 的调用次数提示。
+- **P3 结果卡把批次序号当轮号**：`RoundView` 标题改用 `link_round` + 批次名（第 1 轮 · 短批 / 第 1 轮 · 长批）。
+
+### 测试
+
+- `scripts/longctx-test.mjs` 扩到 24 例：真实 `results` 字段契约、无校准只展示不判漂移、同长度校准 p95 越线、退化序列、截断/无数字样本排除、真实参考库 84 组校准基线量级、真实 `analyze()` 契约（相同回复 → stable）。
+- `scripts/longctx-runner-test.mjs` 扩到 9 例：重试后条目重建（short_batch 1→2）、多轮每轮独立配对、默认不返回数字序列、显式开启才返回。
+
 ## [1.7.0] - 2026-12-31
 
 ### 新增

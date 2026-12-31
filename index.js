@@ -39,7 +39,7 @@ export function apply(ctx) {
   }, 'dsh-llm-detector: proxy')
   const tool = {
     name: 'llm_fingerprint',
-    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes 3 real model calls per round (more tokens than a chat turn) and returns a calibrated ranking, not an identity proof. For quantization or degradation screening and A/B distribution comparison, use llm_quality_check.',
+    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes real model calls per round: default 3 (samples_per_round) for short mode, or double that for long/pair modes (pair runs the same challenges twice, once with synthetic background). Returns a calibrated ranking, not an identity proof. For quantization or degradation screening and A/B distribution comparison, use llm_quality_check.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -59,11 +59,11 @@ export function apply(ctx) {
         },
         rounds: {
           type: 'integer',
-          description: `Sequential detection rounds, 1–${MAX_ROUNDS}; default 1. Each round samples 3 replies.`,
+          description: `Sequential detection rounds, 1–${MAX_ROUNDS}; default 1. Each round samples samples_per_round replies (short: 1 batch; long: 1 long batch; pair: short + long batch = 2× calls).`,
         },
         samples_per_round: {
           type: 'integer',
-          description: `Replies per round, 1–${MAX_SAMPLES}; default 3. Fewer than 3 replies rank without calibrated confidence.`,
+          description: `Replies per batch, 1–${MAX_SAMPLES}; default 3. Total calls per round = samples_per_round × batches (short: 1 batch, long: 1 long batch, pair: 2). Fewer than 3 replies per batch rank without calibrated confidence.`,
         },
         reasoning_effort: {
           type: 'string',

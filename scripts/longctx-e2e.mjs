@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const tgz = resolve(process.argv[2] || 'dsh-llm-detector-1.7.0.tgz')
+const tgz = resolve(process.argv[2] || 'dsh-llm-detector-1.7.1.tgz')
 const work = await mkdtemp(join(tmpdir(), 'dsh-llm-detector-e2e-'))
 console.log('workdir:', work)
 
@@ -27,7 +27,7 @@ assert.equal(files.some(f => f.includes('longctx-test') || f.includes('scripts/'
 console.log('  ok  tgz 含 lib/longctx.js 且不含测试脚本')
 
 const pkg = JSON.parse(await readFile(join(unpackDir, 'package.json'), 'utf8'))
-assert.equal(pkg.version, '1.7.0')
+assert.equal(pkg.version, '1.7.1')
 assert.equal(pkg.name, 'dsh-llm-detector')
 console.log('  ok  package.json name/version 正确')
 

@@ -280,6 +280,13 @@ window.__ModuleLoader__.load({
         lcNoComparison: '仅长批模式没有短批对照；如需比对请用长短双批。',
         lcDisclaimer: '结论是长度相关线索，不是身份认证，也不能单独作为换模证据。',
         lcFlags: '信号',
+        lcCalibration: '校准基线',
+        lcCalibrationOk: '已校准（参考库同长度 null）',
+        lcCalibrationMissing: '未校准：距离只展示、不判漂移',
+        lcNullMedian: '中位',
+        lcNullP95: 'p95',
+        lcAboveNull: '已越过校准 p95',
+        lcBelowNull: '未越过校准 p95',
       },
       en: {
         tabLabel: 'Model fingerprint',
@@ -553,6 +560,13 @@ window.__ModuleLoader__.load({
         lcNoComparison: 'No short-batch contrast in long-only mode; use pair mode to compare.',
         lcDisclaimer: 'Verdicts are length-related leads, not identity proof or evidence of a model swap.',
         lcFlags: 'Signals',
+        lcCalibration: 'Calibration baseline',
+        lcCalibrationOk: 'Calibrated (reference same-length null)',
+        lcCalibrationMissing: 'Uncalibrated: distances are shown only, no drift verdict',
+        lcNullMedian: 'median',
+        lcNullP95: 'p95',
+        lcAboveNull: 'above calibrated p95',
+        lcBelowNull: 'within calibrated p95',
       },
     }
 
@@ -926,10 +940,14 @@ window.__ModuleLoader__.load({
         const probability = pct(round.probability)
         const total = round.sample_total ?? round.samples.length
         const truncated = round.samples.filter(sample => sample.state === 'truncated').length
+        // 标题用逻辑轮号（link_round）与批次名，不用批次序号 index：一轮 pair 的两张卡应显示
+        // 「第 1 轮 · 短批 / 第 1 轮 · 长批」，而不是「第 1 轮 / 第 2 轮」。
+        const logicalRound = round.link_round ?? round.index
+        const batchLabel = round.batch === 'long' ? t('lcLong') : round.batch === 'short' ? t('lcShort') : ''
         return h('section', { className: 'dfp-round' },
           h('div', { className: 'dfp-round-head' },
             h('div', null,
-              h('div', { className: 'dfp-round-title' }, `${t('round', { n: round.index })} · ${round.prediction_name || round.evidence_label}`),
+              h('div', { className: 'dfp-round-title' }, `${t('round', { n: logicalRound })}${batchLabel ? ` · ${batchLabel}` : ''} · ${round.prediction_name || round.evidence_label}`),
               h('div', { className: 'dfp-meta', title: t('throughputHint') }, `${t('used', { n: round.used_outputs, total })} · ${t('roundOutputRate', { rate: rateText(round.tokens_per_second) })}`)),
             h('div', { style: { textAlign: 'right' } },
               h('div', { className: 'dfp-prob' }, probability || t('noConfidence')),
@@ -1047,7 +1065,7 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'dfp-stat-value' }, t('lcSamples', { n: item.long_batch?.samples ?? 0 }))),
                 h('div', { className: 'dfp-stat' },
                   h('div', { className: 'dfp-stat-label' }, t('lcHellinger')),
-                  h('div', { className: 'dfp-stat-value' }, fmt(c.hellinger))),
+                  h('div', { className: 'dfp-stat-value', title: c.hellingerNull ? `${t('lcNullP95')} ${fmt(c.hellingerNull.p95)}` : '' }, fmt(c.hellinger))),
                 h('div', { className: 'dfp-stat' },
                   h('div', { className: 'dfp-stat-label' }, t('lcLastDigit')),
                   h('div', { className: 'dfp-stat-value' }, fmt(c.lastDigitTv))),
@@ -1059,6 +1077,10 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'dfp-stat-value' }, c.top1Same === null ? '—' : c.top1Same ? '✓' : '✗'))) : null,
               c ? h('div', { className: 'dfp-meta', style: { marginTop: '8px' } },
                 `${t('lcTopShort')}: ${c.top1Short || '—'} · ${t('lcTopLong')}: ${c.top1Long || '—'}`) : null,
+              c?.hellingerNull ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } },
+                `${t('lcCalibration')}: ${t('lcCalibrationOk')} (${t('lcNullMedian')} ${fmt(c.hellingerNull.median)}, ${t('lcNullP95')} ${fmt(c.hellingerNull.p95)}, n=${c.hellingerNull.pairs})`
+                + ` · ${c.hellingerAboveNull ? t('lcAboveNull') : t('lcBelowNull')}`) : null,
+              c && c.calibrationStatus === 'unavailable' ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } }, t('lcCalibrationMissing')) : null,
               (c?.flags?.length || item.notes?.length) ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } },
                 c?.flags?.length ? `${t('lcFlags')}: ${c.flags.join(' / ')}` : '',
                 c?.flags?.length && item.notes?.length ? ' · ' : '',
