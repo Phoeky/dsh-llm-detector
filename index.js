@@ -39,7 +39,7 @@ export function apply(ctx) {
   }, 'dsh-llm-detector: proxy')
   const tool = {
     name: 'llm_fingerprint',
-    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes 3 real model calls per round (more tokens than a chat turn) and returns a calibrated ranking, not an identity proof. For quantization or degradation screening and A/B distribution comparison, use llm_quality_check.',
+    description: 'Detect which model a DeepSeek Harness provider route is actually served by, using a number-fingerprint challenge: the model writes about 300 integers from 1 to 355, and its distribution is compared with a closed reference bank. Use action=list to list registered provider routes that advertise at least one model, or pass provider to list that route\'s models. Use action=history to read recent persisted detection results. Use action=detect to sample and rank; every detect makes real model calls per round: with the default samples_per_round=3, short mode makes 3 calls (one short batch), long mode makes 3 calls (one long batch with synthetic background), and pair mode makes 6 calls (the same challenges run twice, short + long batch; only pair doubles the calls). Returns a calibrated ranking, not an identity proof. For quantization or degradation screening and A/B distribution comparison, use llm_quality_check.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -59,11 +59,11 @@ export function apply(ctx) {
         },
         rounds: {
           type: 'integer',
-          description: `Sequential detection rounds, 1–${MAX_ROUNDS}; default 1. Each round samples 3 replies.`,
+          description: `Sequential detection rounds, 1–${MAX_ROUNDS}; default 1. Each round samples samples_per_round replies per batch. Calls per round = samples_per_round × 1 for short, × 1 for long (long batch only), and × 2 for pair (short + long batch). With the default samples_per_round=3 that is short 3, long 3, pair 6 calls per round.`,
         },
         samples_per_round: {
           type: 'integer',
-          description: `Replies per round, 1–${MAX_SAMPLES}; default 3. Fewer than 3 replies rank without calibrated confidence.`,
+          description: `Replies per batch, 1–${MAX_SAMPLES}; default 3. Total calls per round = samples_per_round × batches: short 1 batch (default 3), long 1 long batch (default 3), pair 2 batches (default 6). Only pair doubles the calls relative to short. Fewer than 3 replies per batch rank without calibrated confidence.`,
         },
         reasoning_effort: {
           type: 'string',
@@ -77,6 +77,19 @@ export function apply(ctx) {
           type: 'integer',
           description: 'Maximum number of history entries to return when action=history (1–50, default 10).',
         },
+        mode: {
+          type: 'string',
+          enum: ['short', 'long', 'pair'],
+          description: 'Detection mode. short (default): the upstream number-fingerprint test with no background. long: one batch wrapped in synthetic neutral background. pair: run the same challenges twice (short + long) on the same provider/model and report a same-route comparison verdict (stable / length-drift / undetermined).',
+        },
+        long_chars: {
+          type: 'integer',
+          description: 'Synthetic background length in characters for long/pair mode: 2000 (default), 8000 or 32000. Ignored in short mode.',
+        },
+        long_seed: {
+          type: 'string',
+          description: 'Seed for the synthetic background (deterministic); optional.',
+        },
       },
       required: ['action'],
     },
@@ -89,6 +102,9 @@ export function apply(ctx) {
           provider: { type: 'string' },
           model: { type: 'string' },
           used_default: { type: 'boolean' },
+          mode: { type: 'string' },
+          long_chars: { type: 'integer' },
+          long_context: { type: 'string' },
           providers: {
             type: 'array',
             items: {
@@ -129,6 +145,9 @@ export function apply(ctx) {
               additionalProperties: false,
               properties: {
                 index: { type: 'integer' },
+                link_round: { type: 'integer' },
+                batch: { type: 'string' },
+                chars: { type: 'integer' },
                 prediction: { type: 'string' },
                 prediction_name: { type: 'string' },
                 family_name: { type: 'string' },
@@ -326,9 +345,25 @@ export function apply(ctx) {
           ? `最常见候选：${value.summary.top_candidate_name}（${value.summary.top_candidate_rounds}/${value.summary.rounds} 轮）`
           : '没有可评分的轮次。'
         const notes = value.notes.map(note => `注意：${note}`)
+        const modeText = value.mode && value.mode !== 'short'
+          ? `检测模式：${value.mode}（背景 ${value.long_chars ?? 0} 字符）`
+          : ''
+        const longContextText = (() => {
+          if (!value.long_context) return []
+          let parsed = null
+          try { parsed = JSON.parse(value.long_context) } catch { parsed = null }
+          if (!Array.isArray(parsed) || !parsed.length) return []
+          const lines = ['长上下文比对：']
+          for (const item of parsed) {
+            const verdictText = { stable: '分布接近（线索）', 'length-drift': '长度相关漂移（线索）', undetermined: '无法判定' }[item.verdict] ?? item.verdict
+            lines.push(`  第 ${item.round ?? '?'} 轮：${verdictText} · 短批 ${item.short_batch?.samples ?? 0} 条 / 长批 ${item.long_batch?.samples ?? 0} 条` +
+              (item.comparison?.hellinger !== null && item.comparison?.hellinger !== undefined ? ` · Hellinger=${item.comparison.hellinger.toFixed(4)}` : ''))
+          }
+          return lines
+        })()
         return [{
           type: 'text',
-          text: [`${value.provider}/${value.model} 的数字指纹检测：`, ...lines, summary, `本次输出速率：${rate(value.summary.tokens_per_second)}`, ...notes].join('\n'),
+          text: [`${value.provider}/${value.model} 的数字指纹检测：`, ...(modeText ? [modeText] : []), ...lines, summary, `本次输出速率：${rate(value.summary.tokens_per_second)}`, ...longContextText, ...notes].join('\n'),
         }]
       },
     },
@@ -386,7 +421,12 @@ export function apply(ctx) {
           status: 'complete',
         }
       }
-      return runner.execute({ ...args, source: 'tool', include_replies: args.include_replies ?? false, signal: exec.signal })
+      // 长上下文比对结果在工具输出里用 JSON 字符串承载，避免深层对象 schema 爆炸。
+      const view = await runner.execute({ ...args, source: 'tool', include_replies: args.include_replies ?? false, signal: exec.signal })
+      return {
+        ...view,
+        long_context: view.long_context ? JSON.stringify(view.long_context) : '',
+      }
     },
   }
 

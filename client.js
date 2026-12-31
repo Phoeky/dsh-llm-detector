@@ -56,7 +56,7 @@ window.__ModuleLoader__.load({
         rerun: '重新检测',
         loading: '正在读取 DSH 已注册的渠道…',
         noProvider: '当前没有带模型的可用渠道（无模型的渠道不会列出）。',
-        cost: '每轮 3 次真实模型调用、每次约 300 个整数，默认并发 3，按渠道计费。遇到限流可在失败样本上单独重试。',
+        cost: '按每批 3 条计（默认）：short 每轮 3 次调用、long 每轮 3 次调用（只跑长批）、pair 每轮 6 次调用（短批+长批，各一批），每次约 300 个整数，默认并发 3，按渠道计费。遇到限流可在失败样本上单独重试。',
         closedSet: '排名只在参考库内比较：库外模型也会得到“最像”的候选，置信度不是身份证明。',
         usageTitle: '两种使用方式',
         usagePanel: '在本页选择渠道与模型，实时查看采样进度和候选排名。',
@@ -255,6 +255,42 @@ window.__ModuleLoader__.load({
         qHelp3: '不同推理框架（vLLM / SGLang）、硬件架构或系统提示词本就可能带来轻微分布差异，建议结合分差与 MMD p-value 综合判断。',
         qSideTarget: '待测',
         qSideRef: '基准',
+        modeLabel: '检测模式',
+        modeShort: '短上下文（上游原版）',
+        modeLong: '仅长上下文',
+        modePair: '长短双批对照',
+        longCharsLabel: '长上下文档位',
+        charUnit: '{n} 字符',
+        longModeNote: '长上下文会给同一套题追加合成中性背景，只做同一渠道的自身比对；参考库是无背景短题采集的，长批排名仅供参考。',
+        longCostHint: '长上下文：背景随每道题重复发送，输入 token 会随调用成倍增加。',
+        lcTitle: '长上下文比对',
+        lcVerdictStable: '分布接近（线索）',
+        lcVerdictDrift: '长度相关漂移（线索）',
+        lcVerdictUndetermined: '无法判定',
+        lcShort: '短批',
+        lcLong: '长批',
+        lcSamples: '{n} 条样本',
+        lcHellinger: 'Hellinger 距离',
+        lcLastDigit: '末位数字全变差',
+        lcLagOne: '一阶自相关变化',
+        lcTopSame: '首选候选一致',
+        lcTopShort: '短批首选',
+        lcTopLong: '长批首选',
+        lcRound: '第 {n} 轮',
+        lcNoComparison: '仅长批模式没有短批对照；如需比对请用长短双批。',
+        lcDisclaimer: '结论是长度相关线索，不是身份认证，也不能单独作为换模证据。',
+        lcFlags: '信号',
+        lcCalibration: '校准',
+        lcCalibrationMissing: '未校准：距离只展示、不判漂移',
+        lcPermCalibration: '同长度同空间蒙特卡洛置换零分布（{n} 次重排；中位 {median}，零分布 p95 {p95} 仅展示）',
+        lcPermSignificant: '蒙特卡洛置换 p={p} ≤ α={alpha} → 越过显著性阈值',
+        lcPermNotSignificant: '蒙特卡洛置换 p={p} > α={alpha} → 未越过显著性阈值',
+        lcPermIncomplete: '校准信息不完整（缺少置换 p 值或 α）：距离只展示、不判读显著性',
+        lcLegacyCalibration: '历史记录·旧口径（参考库同长度 null；中位 {median}，p95 {p95}，n={n}）',
+        lcLegacyAbove: '旧口径按 p95 判为越过（与当前置换检验口径不同，仅供参考）',
+        lcLegacyBelow: '旧口径按 p95 判为未越过（与当前置换检验口径不同，仅供参考）',
+        lcP95TitlePerm: '零分布 p95（仅展示，不是判定线）',
+        lcP95TitleLegacy: '旧口径 p95（历史记录；当前判定用置换 p ≤ α）',
       },
       en: {
         tabLabel: 'Model fingerprint',
@@ -304,7 +340,7 @@ window.__ModuleLoader__.load({
         rerun: 'Run again',
         loading: 'Loading registered DSH providers…',
         noProvider: 'No channel with models is available (channels without models are hidden).',
-        cost: 'Each round makes 3 real model calls of about 300 integers, in parallel by default, billed by your provider. Retry a rate-limited sample on its own card.',
+        cost: 'With the default 3 replies per batch: short makes 3 real calls per round, long makes 3 per round (long batch only), and pair makes 6 per round (short + long batch); each call returns about 300 integers, in parallel by default and billed by your provider. Retry a rate-limited sample on its own card.',
         closedSet: 'Ranking only compares models inside the reference bank: unlisted models still get a closest candidate, and confidence is not proof of identity.',
         usageTitle: 'Two ways to use it',
         usagePanel: 'Pick a provider and a model here to watch sampling and ranking live.',
@@ -503,6 +539,42 @@ window.__ModuleLoader__.load({
         qHelp3: 'Different serving engines (vLLM / SGLang), hardware, or system prompts can cause mild drift; read score deltas and MMD p-value together.',
         qSideTarget: 'Target',
         qSideRef: 'Reference',
+        modeLabel: 'Detection mode',
+        modeShort: 'Short context (upstream)',
+        modeLong: 'Long context only',
+        modePair: 'Long vs short pair',
+        longCharsLabel: 'Long context size',
+        charUnit: '{n} chars',
+        longModeNote: 'Long context adds synthetic neutral background to the same challenges. It only compares the same route against itself; the reference bank was collected with no background, so long-context rankings are for reference only.',
+        longCostHint: 'Long context: every challenge carries the background again, so input tokens grow with each call.',
+        lcTitle: 'Long-context comparison',
+        lcVerdictStable: 'Stable (lead only)',
+        lcVerdictDrift: 'Length-related drift (lead only)',
+        lcVerdictUndetermined: 'Undetermined',
+        lcShort: 'Short batch',
+        lcLong: 'Long batch',
+        lcSamples: '{n} samples',
+        lcHellinger: 'Hellinger distance',
+        lcLastDigit: 'Last-digit TV',
+        lcLagOne: 'Lag-1 autocorr delta',
+        lcTopSame: 'Same top candidate',
+        lcTopShort: 'Short top-1',
+        lcTopLong: 'Long top-1',
+        lcRound: 'Round {n}',
+        lcNoComparison: 'No short-batch contrast in long-only mode; use pair mode to compare.',
+        lcDisclaimer: 'Verdicts are length-related leads, not identity proof or evidence of a model swap.',
+        lcFlags: 'Signals',
+        lcCalibration: 'Calibration',
+        lcCalibrationMissing: 'Uncalibrated: distances are shown only, no drift verdict',
+        lcPermCalibration: 'same-length, same-space Monte Carlo permutation null ({n} permutations; median {median}, null p95 {p95} shown for display only)',
+        lcPermSignificant: 'Monte Carlo permutation p={p} ≤ α={alpha} → above the significance threshold',
+        lcPermNotSignificant: 'Monte Carlo permutation p={p} > α={alpha} → not above the significance threshold',
+        lcPermIncomplete: 'Incomplete calibration (permutation p or α missing): distances are shown only, significance is not read',
+        lcLegacyCalibration: 'historical record · legacy rule (reference same-length null; median {median}, p95 {p95}, n={n})',
+        lcLegacyAbove: 'legacy p95 rule flagged it as above; not comparable with the current permutation test (lead only)',
+        lcLegacyBelow: 'legacy p95 rule did not flag it; not comparable with the current permutation test',
+        lcP95TitlePerm: 'null p95 (display only, not a decision threshold)',
+        lcP95TitleLegacy: 'legacy p95 (historical record; current rule uses permutation p ≤ α)',
       },
     }
 
@@ -511,16 +583,70 @@ window.__ModuleLoader__.load({
       return raw.startsWith('zh') ? DICTS['zh-CN'] : DICTS.en
     }
 
-    function translate(locale, key, params) {
-      let dict = DICTS.en
+    const dictFor = (locale) => {
       try {
         const current = locale?.getLocale?.()?.id || locale?.getSnapshot?.()?.id
-        if (current && String(current).toLowerCase().startsWith('zh')) dict = DICTS['zh-CN']
-        else if (!current) dict = pickDict()
-      } catch { dict = pickDict() }
-      let text = dict[key] ?? DICTS.en[key] ?? key
-      for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value))
+        if (current && String(current).toLowerCase().startsWith('zh')) return DICTS['zh-CN']
+        if (!current) return pickDict()
+      } catch { return pickDict() }
+      return DICTS.en
+    }
+
+    function translateWith(dict, key, params) {
+      let text = dict?.[key] ?? DICTS.en[key] ?? key
+      for (const [name, value] of Object.entries(params ?? {})) text = text.split(`{${name}}`).join(String(value))
       return text
+    }
+
+    function translate(locale, key, params) {
+      return translateWith(dictFor(locale), key, params)
+    }
+
+    /**
+     * 描述长上下文校准结果，按记录实际使用的方法区分（兼容历史记录）：
+     * - permutation：同长度同空间蒙特卡洛置换零分布，判定线是置换 p ≤ α；中位数 / p95 只展示。
+     * - legacy：历史记录里的参考库同长度 null 口径（按 p95 判定），只作历史说明，不与新口径混用。
+     * - none：没有可用的校准信息。
+     */
+    function longCalibrationKind(c) {
+      const h = c?.hellingerNull
+      if (!h || typeof h !== 'object') return 'none'
+      if (c.calibrationStatus === 'unavailable') return 'none'
+      if (c.calibrationStatus === 'reference-null') return 'legacy'
+      if (c.calibrationStatus === 'permutation-null') return 'permutation'
+      // 没有标注 status 的旧记录：只有带置换标记与 p 值的才是新口径，其余按历史 p95 口径展示。
+      return (h.method === 'permutation' && Number.isFinite(h.pValue)) ? 'permutation' : 'legacy'
+    }
+
+    function describeLongCalibration(c, dict) {
+      const kind = longCalibrationKind(c)
+      if (kind === 'none') return { kind, text: '', title: '' }
+      const h = c.hellingerNull
+      const fmt = (value, digits = 4) => (typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—')
+      const head = translateWith(dict, 'lcCalibration')
+      if (kind === 'permutation') {
+        const text = `${head}: ${translateWith(dict, 'lcPermCalibration', {
+          n: Number.isFinite(h.pairs) ? h.pairs : '—',
+          median: fmt(h.median),
+          p95: fmt(h.p95),
+        })}`
+        const p = Number.isFinite(h.pValue) ? h.pValue : null
+        const alpha = Number.isFinite(h.alpha) ? h.alpha : null
+        const verdict = p === null || alpha === null
+          ? translateWith(dict, 'lcPermIncomplete')
+          : translateWith(dict, p <= alpha ? 'lcPermSignificant' : 'lcPermNotSignificant', { p: fmt(p), alpha: String(alpha) })
+        return { kind, text: `${text} · ${verdict}`, title: translateWith(dict, 'lcP95TitlePerm') }
+      }
+      // 历史记录：旧口径按参考库同长度 null 的 p95 判定，只按旧记录自己的字段说明。
+      const text = `${head}: ${translateWith(dict, 'lcLegacyCalibration', {
+        median: fmt(h.median),
+        p95: fmt(h.p95),
+        n: Number.isFinite(h.pairs) ? h.pairs : '—',
+      })}`
+      const verdict = c.hellingerAboveNull === true
+        ? translateWith(dict, 'lcLegacyAbove')
+        : c.hellingerAboveNull === false ? translateWith(dict, 'lcLegacyBelow') : ''
+      return { kind, text: verdict ? `${text} · ${verdict}` : text, title: translateWith(dict, 'lcP95TitleLegacy') }
     }
 
     const css = `
@@ -876,10 +1002,14 @@ window.__ModuleLoader__.load({
         const probability = pct(round.probability)
         const total = round.sample_total ?? round.samples.length
         const truncated = round.samples.filter(sample => sample.state === 'truncated').length
+        // 标题用逻辑轮号（link_round）与批次名，不用批次序号 index：一轮 pair 的两张卡应显示
+        // 「第 1 轮 · 短批 / 第 1 轮 · 长批」，而不是「第 1 轮 / 第 2 轮」。
+        const logicalRound = round.link_round ?? round.index
+        const batchLabel = round.batch === 'long' ? t('lcLong') : round.batch === 'short' ? t('lcShort') : ''
         return h('section', { className: 'dfp-round' },
           h('div', { className: 'dfp-round-head' },
             h('div', null,
-              h('div', { className: 'dfp-round-title' }, `${t('round', { n: round.index })} · ${round.prediction_name || round.evidence_label}`),
+              h('div', { className: 'dfp-round-title' }, `${t('round', { n: logicalRound })}${batchLabel ? ` · ${batchLabel}` : ''} · ${round.prediction_name || round.evidence_label}`),
               h('div', { className: 'dfp-meta', title: t('throughputHint') }, `${t('used', { n: round.used_outputs, total })} · ${t('roundOutputRate', { rate: rateText(round.tokens_per_second) })}`)),
             h('div', { style: { textAlign: 'right' } },
               h('div', { className: 'dfp-prob' }, probability || t('noConfidence')),
@@ -966,6 +1096,60 @@ window.__ModuleLoader__.load({
         unreported: 'qCacheUnreported',
         skipped: 'qCacheSkipped',
       }[status] ?? 'qCacheSkipped')
+
+      /**
+       * 长上下文比对结果卡片：短批 / 长批各自的首选候选、分布距离与判定三态。
+       * 结论只作长度相关线索，不构成身份认证。
+       */
+      function LongContextView({ longContext }) {
+        if (!Array.isArray(longContext) || !longContext.length) return null
+        const verdictText = (verdict) => {
+          if (verdict === 'stable') return t('lcVerdictStable')
+          if (verdict === 'length-drift') return t('lcVerdictDrift')
+          return t('lcVerdictUndetermined')
+        }
+        const fmt = (value, digits = 4) => (typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—')
+        return h('div', { className: 'dfp-card', 'data-lc-view': '1' },
+          h('div', { className: 'dfp-eyebrow' }, t('lcTitle')),
+          longContext.map((item, index) => {
+            const c = item.comparison
+            const cal = c ? describeLongCalibration(c, dictFor(locale)) : null
+            return h('div', { key: item.round ?? index, style: { padding: '12px 0', borderTop: index ? '1px solid var(--dsw-alias-border-l1)' : 'none' } },
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
+                h('strong', null, t('lcRound', { n: item.round ?? '—' })),
+                h('span', { className: `dfp-tag ${item.verdict === 'stable' ? 'dfp-tag-ok' : item.verdict === 'length-drift' ? 'dfp-tag-warn' : ''}` }, verdictText(item.verdict)),
+                h('span', { className: 'dfp-meta' }, t('charUnit', { n: item.chars ?? 0 }))),
+              c ? h('div', { className: 'dfp-stats' },
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcShort')),
+                  h('div', { className: 'dfp-stat-value' }, t('lcSamples', { n: item.short_batch?.samples ?? 0 }))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcLong')),
+                  h('div', { className: 'dfp-stat-value' }, t('lcSamples', { n: item.long_batch?.samples ?? 0 }))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcHellinger')),
+                  h('div', { className: 'dfp-stat-value', title: cal?.title || '' }, fmt(c.hellinger))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcLastDigit')),
+                  h('div', { className: 'dfp-stat-value' }, fmt(c.lastDigitTv))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcLagOne')),
+                  h('div', { className: 'dfp-stat-value' }, fmt(c.lagOneDelta))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcTopSame')),
+                  h('div', { className: 'dfp-stat-value' }, c.top1Same === null ? '—' : c.top1Same ? '✓' : '✗'))) : null,
+              c ? h('div', { className: 'dfp-meta', style: { marginTop: '8px' } },
+                `${t('lcTopShort')}: ${c.top1Short || '—'} · ${t('lcTopLong')}: ${c.top1Long || '—'}`) : null,
+              cal?.text ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } }, cal.text) : null,
+              c && c.calibrationStatus === 'unavailable' ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } }, t('lcCalibrationMissing')) : null,
+              (c?.flags?.length || item.notes?.length) ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } },
+                c?.flags?.length ? `${t('lcFlags')}: ${c.flags.join(' / ')}` : '',
+                c?.flags?.length && item.notes?.length ? ' · ' : '',
+                item.notes?.join(' ')) : null,
+              !c && item.notes?.length ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } }, item.notes.join(' ')) : null)
+          }),
+          h('div', { className: 'dfp-note', style: { marginTop: '4px' } }, t('lcDisclaimer')))
+      }
 
       function QualityProbeCard({ item, onRetry, retryDisabled }) {
         const grade = item.grade ?? {}
@@ -1360,6 +1544,8 @@ window.__ModuleLoader__.load({
         const [rounds, setRounds] = React.useState(1)
         const [parallel, setParallel] = React.useState(3)
         const [includeReplies, setIncludeReplies] = React.useState(true)
+        const [detectMode, setDetectMode] = React.useState('short')
+        const [longChars, setLongChars] = React.useState(2000)
         const [effort, setEffort] = React.useState('')
         const [efforts, setEfforts] = React.useState([])
         const [defaultEffort, setDefaultEffort] = React.useState('')
@@ -1666,7 +1852,7 @@ window.__ModuleLoader__.load({
             const result = await api('/start', {
               method: 'POST',
               write: true,
-              body: JSON.stringify({ provider, model, rounds, parallel, includeReplies, reasoning_effort: effort }),
+              body: JSON.stringify({ provider, model, rounds, parallel, includeReplies, reasoning_effort: effort, mode: detectMode, long_chars: detectMode === 'short' ? undefined : longChars }),
             })
             const nextSnap = result.snapshot ?? (result.id ? await api(`/job?id=${encodeURIComponent(result.id)}`) : null)
             if (nextSnap) {
@@ -1746,6 +1932,8 @@ window.__ModuleLoader__.load({
           if (opts.rounds) setRounds(Math.max(1, Math.min(3, Number(opts.rounds) || 1)))
           if (opts.parallel) setParallel(Math.max(1, Math.min(3, Number(opts.parallel) || 3)))
           if (typeof opts.includeReplies === 'boolean') setIncludeReplies(opts.includeReplies)
+          if (opts.mode === 'short' || opts.mode === 'long' || opts.mode === 'pair') setDetectMode(opts.mode)
+          if (Number(opts.longChars) > 0) setLongChars(Number(opts.longChars))
           const targetProvider = entry.provider
           const targetModel = entry.model
           const targetEffort = opts.reasoningEffort ?? ''
@@ -2012,7 +2200,12 @@ window.__ModuleLoader__.load({
           ].join(' ').toLowerCase().includes(normalizedQuery)
         })
 
-        const totalRounds = Math.max(1, Number(displayJob?.options?.rounds) || 1)
+        const totalRounds = (() => {
+          const base = Math.max(1, Number(displayJob?.options?.rounds) || 1)
+          const mode = displayJob?.options?.mode ?? 'short'
+          const perRound = mode === 'pair' ? 2 : 1
+          return base * perRound
+        })()
         const doneRounds = displayJob?.rounds?.length ?? 0
         const expectedSum = currentSamples.reduce((sum, sample) => sum + (Number(sample.expected_count) || 0), 0)
         const countSum = currentSamples.reduce((sum, sample) => sum + Math.min(Number(sample.count) || 0, Number(sample.expected_count) || 0), 0)
@@ -2095,6 +2288,7 @@ window.__ModuleLoader__.load({
             onRetry: canRetryDisplay ? retrySample : null,
             busy: busy || pendingAction,
           })),
+          h(LongContextView, { longContext: displayJob?.long_context }),
           displayJob && !displayRunning && !displayJob.summary?.valid_rounds ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' }, displayJob.error || t('unscorable')) : null,
           !displayJob && withEmptyHint && !loading ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' },
             h('div', { className: 'dfp-empty-icon', 'aria-hidden': 'true' }, h(Icon, { size: 22 })),
@@ -2302,6 +2496,26 @@ window.__ModuleLoader__.load({
                       onChange: event => setModel(event.target.value),
                     }, models.map(item => h('option', { key: item.id, value: item.id }, formatModelLabel(item))))),
                   h('div', { className: 'dfp-field' },
+                    h('label', { htmlFor: 'dfp-mode' }, t('modeLabel')),
+                    h('select', {
+                      id: 'dfp-mode',
+                      value: detectMode,
+                      disabled: running || pendingAction,
+                      onChange: event => setDetectMode(event.target.value),
+                    }, [
+                      h('option', { key: 'short', value: 'short' }, t('modeShort')),
+                      h('option', { key: 'long', value: 'long' }, t('modeLong')),
+                      h('option', { key: 'pair', value: 'pair' }, t('modePair')),
+                    ])),
+                  detectMode === 'short' ? null : h('div', { className: 'dfp-field' },
+                    h('label', { htmlFor: 'dfp-long-chars' }, t('longCharsLabel')),
+                    h('select', {
+                      id: 'dfp-long-chars',
+                      value: longChars,
+                      disabled: running || pendingAction,
+                      onChange: event => setLongChars(Number(event.target.value)),
+                    }, [2000, 8000, 32000].map(n => h('option', { key: n, value: n }, t('charUnit', { n }))))),
+                  h('div', { className: 'dfp-field' },
                     h('label', { htmlFor: 'dfp-rounds' }, t('rounds')),
                     h('select', { id: 'dfp-rounds', value: rounds, disabled: running || pendingAction, onChange: event => setRounds(Number(event.target.value)) },
                       [1, 2, 3].map(n => h('option', { key: n, value: n }, n)))),
@@ -2355,7 +2569,8 @@ window.__ModuleLoader__.load({
                       title: t('bankUpdateHint'),
                       onClick: updateBank,
                     }, bankUpdating ? t('bankUpdating') : t('updateBankShort'))),
-                  h('p', { className: 'dfp-note' }, t('cost'))))) : null,
+                  h('p', { className: 'dfp-note' }, t('cost')),
+                  detectMode === 'short' ? null : h('p', { className: 'dfp-note dfp-warn' }, `${t('longModeNote')} ${t('longCostHint')}`)))) : null,
             error ? h('div', { className: 'dfp-card dfp-error', role: 'alert' }, h('span', null, `${t('error')}: ${error}`)) : null,
             activeTab === 'history' ? h('section', { className: 'dfp-card dfp-history-card', 'aria-label': t('history') },
               h('div', { className: 'dfp-history-head' },
@@ -2437,7 +2652,10 @@ window.__ModuleLoader__.load({
                                   item.mmd_verdict ? h('span', null, `MMD: ${t(mmdLabelKey(item.mmd_verdict))}`) : null)
                               : h('span', null, t('historyRounds', { valid: item.valid_rounds, total: item.rounds })),
                             Number.isFinite(item.tokens_per_second) ? h('span', { title: t('throughputHint') }, rateText(item.tokens_per_second)) : null,
-                            item.reasoning_effort ? h('span', null, `${t('effort')}: ${item.reasoning_effort}`) : null)),
+                            item.reasoning_effort ? h('span', null, `${t('effort')}: ${item.reasoning_effort}`) : null,
+                            item.detect_mode && item.detect_mode !== 'short'
+                              ? h('span', null, `${t('modeLabel')}: ${{ long: t('modeLong'), pair: t('modePair') }[item.detect_mode] || item.detect_mode}${item.long_chars ? ` · ${t('charUnit', { n: item.long_chars })}` : ''}`)
+                              : null)),
                         h('div', { className: 'dfp-history-right' },
                           h('div', { className: 'dfp-history-result' },
                             historyLoadingId === item.id
@@ -2539,6 +2757,10 @@ window.__ModuleLoader__.load({
     }
 
     module.exports = { apply, inject: ['slots'], name: 'dsh-llm-detector' }
+    // 仅在 Node 离线测试显式设置该环境变量时暴露纯函数，浏览器侧导出面不变。
+    if (typeof process !== 'undefined' && process.env?.DSH_LLM_DETECTOR_TEST_EXPORTS === '1') {
+      module.exports.__test = { DICTS, translateWith, longCalibrationKind, describeLongCalibration }
+    }
     return module.exports
   },
 })
