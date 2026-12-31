@@ -3,6 +3,24 @@
 本项目的所有重要变更记录在此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.7.0] - 2026-12-31
+
+### 新增
+
+- **长对话 / 长上下文检测（`lib/longctx.js`、`lib/runner.js`、`lib/history.js`、`client.js`、`index.js`）**：
+  - 同一套指纹题在 `short`（上游原版，无背景）之外，新增 `long`（仅长批）与 `pair`（短批 + 长批对照）两种模式；短批与长批共用同一组题面，只有背景长度一个变量。
+  - 合成中性背景档位 **2000 / 8000 / 32000 字符**，固定种子可复现；背景文本不含任何阿拉伯数字（避免污染数字指纹解析），衔接语也不含数字；`chars=0` 时提示词与上游逐字节一致。
+  - 比对判据：Hellinger 距离、末位数字全变差、一阶自相关变化、首选候选是否相同；结论严格三态 `stable`（分布接近）/ `length-drift`（长度相关漂移）/ `undetermined`（无法判定）。结果对象刻意不含 probability / accuracy / confidence 任何字段。
+  - 参考库是无背景短题采集的：长上下文模式只做**同一渠道自比对**，不输出跨模型的长上下文候选排名；长批排名仅作参考，结论只作长度相关线索、不构成换模证据。
+  - 工具 `llm_fingerprint` 的 `detect` 新增参数 `mode`（`short` / `long` / `pair`）、`long_chars`、`long_seed`；输出新增 `mode`、`long_chars`、`long_context`（JSON 字符串承载）与逐轮 `batch` / `chars` / `link_round`。
+  - 侧边栏检测页新增「检测模式」与「长上下文档位」选择器，结果区新增长上下文比对卡（短批/长批样本数、Hellinger 距离、末位全变差、自相关变化、首选一致、判定标签与免责提示）；检测历史记录档位并在列表展示。
+
+### 测试
+
+- 新增 `scripts/longctx-test.mjs`（17 例：背景长度精确、无数字、种子可复现、chars=0 逐字节不变、批次汇总、Hellinger、末位分布、三态判定、结果不含概率字段）。
+- 新增 `scripts/longctx-runner-test.mjs`（6 例：参数校验、short 不包装、long 只跑长批、pair 共用题面、位移种子判 length-drift、非法档位发请求前被拒）。
+- 全部离线回归（routes / history / retry / throughput / data-reload / bank-sync / mmd / longctx × 2）通过；`node --check` 全过。
+
 ## [1.6.0] - 2026-12-25
 
 ### 新增

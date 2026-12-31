@@ -79,6 +79,7 @@
 | 🎚️ **思考强度可选** | 自动读取模型支持的推理档位（如 `low` / `medium` / `high` / `max`），也可沿用模型默认 |
 | 🕘 **本地持久化历史** | 自动落盘至 `<DSH_HOME>/llm-detector/history.json`（默认保留 100 条），支持回看、复用参数与清理 |
 | 🔒 **零凭据留存** | 全程走 DSH `llm` 服务与认证路由，面板接口不返回 API Key 或 Base URL |
+| 🧵 **长上下文检测** | 检测模式支持 `short` / `long` / `pair`，同一套题面套上 2000 / 8000 / 32000 字符合成中性背景做同渠道长短比对，结论三态（`stable` / `length-drift` / `undetermined`），只作长度相关线索 |
 
 ## 安装
 
@@ -166,7 +167,7 @@ cd dsh-llm-detector
 | 动作 | 参数 | 说明 |
 | --- | --- | --- |
 | `list` | `provider?` | 列出 DSH 已注册且带模型的渠道；传入 `provider` 时返回其模型列表 |
-| `detect` | `provider?`, `model?`, `rounds?` (1–3), `samples_per_round?` (1–3), `parallel?` (1–3), `reasoning_effort?`, `include_replies?` | 执行指纹检测；省略 `provider`/`model` 时默认检测当前会话模型 |
+| `detect` | `provider?`, `model?`, `rounds?` (1–3), `samples_per_round?` (1–3), `parallel?` (1–3), `reasoning_effort?`, `include_replies?`, `mode?` (`short`/`long`/`pair`), `long_chars?` (2000/8000/32000), `long_seed?` | 执行指纹检测；省略 `provider`/`model` 时默认检测当前会话模型；`mode=pair` 时同一套题短批 + 长批各跑一遍并给出同渠道比对结论 |
 | `history` | `provider?`, `limit?` (1–50, 默认 10) | 读取本地持久化的最近检测历史摘要 |
 
 ## 检测原理
@@ -184,6 +185,15 @@ flowchart LR
 3. **序列检查**：综合 `lag-1` 自相关、相邻小步占比（`|Δ|≤20`）与近邻数对占比；仅当三项中位数同时越界时判定为“不像语言模型回答”并跳过排名。
 4. **候选排名**：按 `s = 0.5·z(频率分数) + 0.5·z(位置/顺序判别)` 计算，频率分数融合前 128 整数的 LDA、最近 7 条参考样本平方距离及投影掉提示环境偏移后的类中心余弦相似度。
 5. **校准置信度**：在参考库内经温度 Softmax 给出相对置信度；校准参数经离线 78 折环境留出验证后写入冻结检测器，未满足 3 条完整样本或出现异常截断时仅提供排名。
+
+### 长上下文检测（`lib/longctx.js`）
+
+同一套指纹题放到不同长度的上下文中再问一遍，看短批与长批是不是同一个分布：
+
+- **模式**：`short`（默认，上游原版无背景）、`long`（仅长批）、`pair`（同一组题面短批 + 长批各跑一批）。
+- **合成背景**：2000 / 8000 / 32000 字符三档，固定种子可复现；背景与衔接语**不含任何阿拉伯数字**（否则会被 `parseNumbers` 当成本次回答的指纹输入）；`chars=0` 时提示词与上游逐字节一致。
+- **判据与三态结论**：Hellinger 距离、末位数字全变差、一阶自相关变化、首选候选是否相同；`stable`（分布接近）/ `length-drift`（长度相关漂移）/ `undetermined`（无法判定，样本不足或缺少候选）。
+- **边界**：参考库的 4,069 条参考回答全部是无背景短题采集的，所以长上下文模式**只做同一渠道自比对**，不给出跨模型的长上下文候选排名；长批排名仅作参考，结论只是长度相关线索，**不构成身份认证，也不能单独作为换模证据**。长背景随每道题重复发送，输入 token 成倍增加，默认关闭。
 
 完整数学公式与实现细节见 [docs/principle-and-implementation.md](docs/principle-and-implementation.md)。
 

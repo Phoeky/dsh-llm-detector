@@ -166,7 +166,7 @@ The tool exposes three actions: `list`, `detect`, and `history`.
 | Action | Parameters | Description |
 | --- | --- | --- |
 | `list` | `provider?` | Lists registered providers that advertise models; pass `provider` to list its models |
-| `detect` | `provider?`, `model?`, `rounds?` (1–3), `samples_per_round?` (1–3), `parallel?` (1–3), `reasoning_effort?`, `include_replies?` | Runs fingerprint detection; omits `provider`/`model` to test DSH's current default model |
+| `detect` | `provider?`, `model?`, `rounds?` (1–3), `samples_per_round?` (1–3), `parallel?` (1–3), `reasoning_effort?`, `include_replies?`, `mode?` (`short`/`long`/`pair`), `long_chars?` (2000/8000/32000), `long_seed?` | Runs fingerprint detection; omits `provider`/`model` to test DSH's current default model; `mode=pair` runs the same challenges twice (short + long batch) and reports a same-route comparison verdict |
 | `history` | `provider?`, `limit?` (1–50, default 10) | Returns summaries of recently persisted detection runs |
 
 ## How It Works
@@ -209,6 +209,7 @@ The bundled bank matches the upstream `lm-detector` **2026-12-18** build: **84 m
 - **Closely related models**: models sharing lineage, distillation, or tokenizers naturally have similar fingerprints.
 - **Throughput definition**: output rate is `provider-reported output tokens ÷ full local request time (including waiting and streaming)`, not pure decode speed, and displays “Unavailable” if the provider omits usage.
 - **Scope**: tokenizer probing and image mode are not included in this version; black-box quality checks cannot identify exact server-side quantization formats (e.g., `AWQ-4bit` / `Q4_K_M`) and report degradation signals and distribution drift only.
+- **Long-context mode** (`mode=long` / `pair`): the reference bank was collected with no background, so long-batch closed-set rankings are for reference only. `pair` compares the short and long batches of the same route (Hellinger distance, last-digit TV, lag-1 autocorrelation delta, top-1 agreement) and reports a three-state verdict (`stable` / `length-drift` / `undetermined`); it is a length-related lead, not proof of identity or of a model swap. Background is re-sent with every challenge, so input tokens grow significantly.
 
 ## Acknowledgements
 

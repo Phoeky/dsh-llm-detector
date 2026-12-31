@@ -255,6 +255,31 @@ window.__ModuleLoader__.load({
         qHelp3: '不同推理框架（vLLM / SGLang）、硬件架构或系统提示词本就可能带来轻微分布差异，建议结合分差与 MMD p-value 综合判断。',
         qSideTarget: '待测',
         qSideRef: '基准',
+        modeLabel: '检测模式',
+        modeShort: '短上下文（上游原版）',
+        modeLong: '仅长上下文',
+        modePair: '长短双批对照',
+        longCharsLabel: '长上下文档位',
+        charUnit: '{n} 字符',
+        longModeNote: '长上下文会给同一套题追加合成中性背景，只做同一渠道的自身比对；参考库是无背景短题采集的，长批排名仅供参考。',
+        longCostHint: '长上下文：背景随每道题重复发送，输入 token 会随调用成倍增加。',
+        lcTitle: '长上下文比对',
+        lcVerdictStable: '分布接近（线索）',
+        lcVerdictDrift: '长度相关漂移（线索）',
+        lcVerdictUndetermined: '无法判定',
+        lcShort: '短批',
+        lcLong: '长批',
+        lcSamples: '{n} 条样本',
+        lcHellinger: 'Hellinger 距离',
+        lcLastDigit: '末位数字全变差',
+        lcLagOne: '一阶自相关变化',
+        lcTopSame: '首选候选一致',
+        lcTopShort: '短批首选',
+        lcTopLong: '长批首选',
+        lcRound: '第 {n} 轮',
+        lcNoComparison: '仅长批模式没有短批对照；如需比对请用长短双批。',
+        lcDisclaimer: '结论是长度相关线索，不是身份认证，也不能单独作为换模证据。',
+        lcFlags: '信号',
       },
       en: {
         tabLabel: 'Model fingerprint',
@@ -503,6 +528,31 @@ window.__ModuleLoader__.load({
         qHelp3: 'Different serving engines (vLLM / SGLang), hardware, or system prompts can cause mild drift; read score deltas and MMD p-value together.',
         qSideTarget: 'Target',
         qSideRef: 'Reference',
+        modeLabel: 'Detection mode',
+        modeShort: 'Short context (upstream)',
+        modeLong: 'Long context only',
+        modePair: 'Long vs short pair',
+        longCharsLabel: 'Long context size',
+        charUnit: '{n} chars',
+        longModeNote: 'Long context adds synthetic neutral background to the same challenges. It only compares the same route against itself; the reference bank was collected with no background, so long-context rankings are for reference only.',
+        longCostHint: 'Long context: every challenge carries the background again, so input tokens grow with each call.',
+        lcTitle: 'Long-context comparison',
+        lcVerdictStable: 'Stable (lead only)',
+        lcVerdictDrift: 'Length-related drift (lead only)',
+        lcVerdictUndetermined: 'Undetermined',
+        lcShort: 'Short batch',
+        lcLong: 'Long batch',
+        lcSamples: '{n} samples',
+        lcHellinger: 'Hellinger distance',
+        lcLastDigit: 'Last-digit TV',
+        lcLagOne: 'Lag-1 autocorr delta',
+        lcTopSame: 'Same top candidate',
+        lcTopShort: 'Short top-1',
+        lcTopLong: 'Long top-1',
+        lcRound: 'Round {n}',
+        lcNoComparison: 'No short-batch contrast in long-only mode; use pair mode to compare.',
+        lcDisclaimer: 'Verdicts are length-related leads, not identity proof or evidence of a model swap.',
+        lcFlags: 'Signals',
       },
     }
 
@@ -967,6 +1017,57 @@ window.__ModuleLoader__.load({
         skipped: 'qCacheSkipped',
       }[status] ?? 'qCacheSkipped')
 
+      /**
+       * 长上下文比对结果卡片：短批 / 长批各自的首选候选、分布距离与判定三态。
+       * 结论只作长度相关线索，不构成身份认证。
+       */
+      function LongContextView({ longContext }) {
+        if (!Array.isArray(longContext) || !longContext.length) return null
+        const verdictText = (verdict) => {
+          if (verdict === 'stable') return t('lcVerdictStable')
+          if (verdict === 'length-drift') return t('lcVerdictDrift')
+          return t('lcVerdictUndetermined')
+        }
+        const fmt = (value, digits = 4) => (typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—')
+        return h('div', { className: 'dfp-card', 'data-lc-view': '1' },
+          h('div', { className: 'dfp-eyebrow' }, t('lcTitle')),
+          longContext.map((item, index) => {
+            const c = item.comparison
+            return h('div', { key: item.round ?? index, style: { padding: '12px 0', borderTop: index ? '1px solid var(--dsw-alias-border-l1)' : 'none' } },
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
+                h('strong', null, t('lcRound', { n: item.round ?? '—' })),
+                h('span', { className: `dfp-tag ${item.verdict === 'stable' ? 'dfp-tag-ok' : item.verdict === 'length-drift' ? 'dfp-tag-warn' : ''}` }, verdictText(item.verdict)),
+                h('span', { className: 'dfp-meta' }, t('charUnit', { n: item.chars ?? 0 }))),
+              c ? h('div', { className: 'dfp-stats' },
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcShort')),
+                  h('div', { className: 'dfp-stat-value' }, t('lcSamples', { n: item.short_batch?.samples ?? 0 }))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcLong')),
+                  h('div', { className: 'dfp-stat-value' }, t('lcSamples', { n: item.long_batch?.samples ?? 0 }))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcHellinger')),
+                  h('div', { className: 'dfp-stat-value' }, fmt(c.hellinger))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcLastDigit')),
+                  h('div', { className: 'dfp-stat-value' }, fmt(c.lastDigitTv))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcLagOne')),
+                  h('div', { className: 'dfp-stat-value' }, fmt(c.lagOneDelta))),
+                h('div', { className: 'dfp-stat' },
+                  h('div', { className: 'dfp-stat-label' }, t('lcTopSame')),
+                  h('div', { className: 'dfp-stat-value' }, c.top1Same === null ? '—' : c.top1Same ? '✓' : '✗'))) : null,
+              c ? h('div', { className: 'dfp-meta', style: { marginTop: '8px' } },
+                `${t('lcTopShort')}: ${c.top1Short || '—'} · ${t('lcTopLong')}: ${c.top1Long || '—'}`) : null,
+              (c?.flags?.length || item.notes?.length) ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } },
+                c?.flags?.length ? `${t('lcFlags')}: ${c.flags.join(' / ')}` : '',
+                c?.flags?.length && item.notes?.length ? ' · ' : '',
+                item.notes?.join(' ')) : null,
+              !c && item.notes?.length ? h('div', { className: 'dfp-meta', style: { marginTop: '6px' } }, item.notes.join(' ')) : null)
+          }),
+          h('div', { className: 'dfp-note', style: { marginTop: '4px' } }, t('lcDisclaimer')))
+      }
+
       function QualityProbeCard({ item, onRetry, retryDisabled }) {
         const grade = item.grade ?? {}
         const busy = item.state === 'requesting' || item.state === 'streaming'
@@ -1360,6 +1461,8 @@ window.__ModuleLoader__.load({
         const [rounds, setRounds] = React.useState(1)
         const [parallel, setParallel] = React.useState(3)
         const [includeReplies, setIncludeReplies] = React.useState(true)
+        const [detectMode, setDetectMode] = React.useState('short')
+        const [longChars, setLongChars] = React.useState(2000)
         const [effort, setEffort] = React.useState('')
         const [efforts, setEfforts] = React.useState([])
         const [defaultEffort, setDefaultEffort] = React.useState('')
@@ -1666,7 +1769,7 @@ window.__ModuleLoader__.load({
             const result = await api('/start', {
               method: 'POST',
               write: true,
-              body: JSON.stringify({ provider, model, rounds, parallel, includeReplies, reasoning_effort: effort }),
+              body: JSON.stringify({ provider, model, rounds, parallel, includeReplies, reasoning_effort: effort, mode: detectMode, long_chars: detectMode === 'short' ? undefined : longChars }),
             })
             const nextSnap = result.snapshot ?? (result.id ? await api(`/job?id=${encodeURIComponent(result.id)}`) : null)
             if (nextSnap) {
@@ -1746,6 +1849,8 @@ window.__ModuleLoader__.load({
           if (opts.rounds) setRounds(Math.max(1, Math.min(3, Number(opts.rounds) || 1)))
           if (opts.parallel) setParallel(Math.max(1, Math.min(3, Number(opts.parallel) || 3)))
           if (typeof opts.includeReplies === 'boolean') setIncludeReplies(opts.includeReplies)
+          if (opts.mode === 'short' || opts.mode === 'long' || opts.mode === 'pair') setDetectMode(opts.mode)
+          if (Number(opts.longChars) > 0) setLongChars(Number(opts.longChars))
           const targetProvider = entry.provider
           const targetModel = entry.model
           const targetEffort = opts.reasoningEffort ?? ''
@@ -2012,7 +2117,12 @@ window.__ModuleLoader__.load({
           ].join(' ').toLowerCase().includes(normalizedQuery)
         })
 
-        const totalRounds = Math.max(1, Number(displayJob?.options?.rounds) || 1)
+        const totalRounds = (() => {
+          const base = Math.max(1, Number(displayJob?.options?.rounds) || 1)
+          const mode = displayJob?.options?.mode ?? 'short'
+          const perRound = mode === 'pair' ? 2 : 1
+          return base * perRound
+        })()
         const doneRounds = displayJob?.rounds?.length ?? 0
         const expectedSum = currentSamples.reduce((sum, sample) => sum + (Number(sample.expected_count) || 0), 0)
         const countSum = currentSamples.reduce((sum, sample) => sum + Math.min(Number(sample.count) || 0, Number(sample.expected_count) || 0), 0)
@@ -2095,6 +2205,7 @@ window.__ModuleLoader__.load({
             onRetry: canRetryDisplay ? retrySample : null,
             busy: busy || pendingAction,
           })),
+          h(LongContextView, { longContext: displayJob?.long_context }),
           displayJob && !displayRunning && !displayJob.summary?.valid_rounds ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' }, displayJob.error || t('unscorable')) : null,
           !displayJob && withEmptyHint && !loading ? h('div', { className: 'dfp-card dfp-empty dfp-empty-card' },
             h('div', { className: 'dfp-empty-icon', 'aria-hidden': 'true' }, h(Icon, { size: 22 })),
@@ -2302,6 +2413,26 @@ window.__ModuleLoader__.load({
                       onChange: event => setModel(event.target.value),
                     }, models.map(item => h('option', { key: item.id, value: item.id }, formatModelLabel(item))))),
                   h('div', { className: 'dfp-field' },
+                    h('label', { htmlFor: 'dfp-mode' }, t('modeLabel')),
+                    h('select', {
+                      id: 'dfp-mode',
+                      value: detectMode,
+                      disabled: running || pendingAction,
+                      onChange: event => setDetectMode(event.target.value),
+                    }, [
+                      h('option', { key: 'short', value: 'short' }, t('modeShort')),
+                      h('option', { key: 'long', value: 'long' }, t('modeLong')),
+                      h('option', { key: 'pair', value: 'pair' }, t('modePair')),
+                    ])),
+                  detectMode === 'short' ? null : h('div', { className: 'dfp-field' },
+                    h('label', { htmlFor: 'dfp-long-chars' }, t('longCharsLabel')),
+                    h('select', {
+                      id: 'dfp-long-chars',
+                      value: longChars,
+                      disabled: running || pendingAction,
+                      onChange: event => setLongChars(Number(event.target.value)),
+                    }, [2000, 8000, 32000].map(n => h('option', { key: n, value: n }, t('charUnit', { n }))))),
+                  h('div', { className: 'dfp-field' },
                     h('label', { htmlFor: 'dfp-rounds' }, t('rounds')),
                     h('select', { id: 'dfp-rounds', value: rounds, disabled: running || pendingAction, onChange: event => setRounds(Number(event.target.value)) },
                       [1, 2, 3].map(n => h('option', { key: n, value: n }, n)))),
@@ -2355,7 +2486,8 @@ window.__ModuleLoader__.load({
                       title: t('bankUpdateHint'),
                       onClick: updateBank,
                     }, bankUpdating ? t('bankUpdating') : t('updateBankShort'))),
-                  h('p', { className: 'dfp-note' }, t('cost'))))) : null,
+                  h('p', { className: 'dfp-note' }, t('cost')),
+                  detectMode === 'short' ? null : h('p', { className: 'dfp-note dfp-warn' }, `${t('longModeNote')} ${t('longCostHint')}`)))) : null,
             error ? h('div', { className: 'dfp-card dfp-error', role: 'alert' }, h('span', null, `${t('error')}: ${error}`)) : null,
             activeTab === 'history' ? h('section', { className: 'dfp-card dfp-history-card', 'aria-label': t('history') },
               h('div', { className: 'dfp-history-head' },
@@ -2437,7 +2569,10 @@ window.__ModuleLoader__.load({
                                   item.mmd_verdict ? h('span', null, `MMD: ${t(mmdLabelKey(item.mmd_verdict))}`) : null)
                               : h('span', null, t('historyRounds', { valid: item.valid_rounds, total: item.rounds })),
                             Number.isFinite(item.tokens_per_second) ? h('span', { title: t('throughputHint') }, rateText(item.tokens_per_second)) : null,
-                            item.reasoning_effort ? h('span', null, `${t('effort')}: ${item.reasoning_effort}`) : null)),
+                            item.reasoning_effort ? h('span', null, `${t('effort')}: ${item.reasoning_effort}`) : null,
+                            item.detect_mode && item.detect_mode !== 'short'
+                              ? h('span', null, `${t('modeLabel')}: ${{ long: t('modeLong'), pair: t('modePair') }[item.detect_mode] || item.detect_mode}${item.long_chars ? ` · ${t('charUnit', { n: item.long_chars })}` : ''}`)
+                              : null)),
                         h('div', { className: 'dfp-history-right' },
                           h('div', { className: 'dfp-history-result' },
                             historyLoadingId === item.id
